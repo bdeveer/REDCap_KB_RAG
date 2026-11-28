@@ -12,7 +12,7 @@ verified_against: 'REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — M
   that the Project Migration Tool settings don''t appear'
 prerequisites:
 - REDCap administrator access
-version: '1.4'
+version: '1.5'
 last_updated: 2026-11
 related:
 - id: RC-CC-05
@@ -85,7 +85,7 @@ The following features can be enabled or disabled system-wide. When a feature is
 | **REDCap Messenger** | Enables the in-platform messaging system between users. A sub-setting controls whether users are allowed to message administrators directly |
 | **REDCap API** | Enables API access for all projects; see [RC-API-01 — REDCap API](RC-API-01_REDCap-API.md) |
 | **REDCap Mobile App** | Enables offline data collection via the mobile app. Users must be explicitly granted mobile app privileges within a project to use it; see [RC-MOB-01 — REDCap Mobile App](RC-MOB-01_REDCap-Mobile-App.md) |
-| **MyCap Mobile App** | Enables MyCap participant mobile app support. When enabled, a per-project toggle determines whether individual projects use MyCap. A sub-setting controls whether project users can enable MyCap themselves or whether an administrator must do so. See [RC-MYCAP-01 — MyCap: Overview & Enabling](RC-MYCAP-01_MyCap-Overview-and-Enabling.md). **Note on limitations:** MyCap does not support piping, smart variables, field embedding, special functions, calculated fields, or most action tags (@HIDDEN and @MC-prefixed tags *are* supported). Branching logic is partially supported (simple single-statement logic only — no AND, OR, or special functions) |
+| **MyCap Mobile App** | Enables MyCap participant mobile app support. When enabled, a per-project toggle determines whether individual projects use MyCap. A sub-setting controls whether project users can enable MyCap themselves or whether an administrator must do so. See [RC-MYCAP-01 — MyCap: Overview & Enabling](RC-MYCAP-01_MyCap-Overview-and-Enabling.md). **Note on limitations:** MyCap does not support field embedding, special functions, calculated fields, or most action tags (@HIDDEN and @MC-prefixed tags *are* supported). Branching logic is partially supported (simple single-statement logic only — no AND, OR, or special functions). Piping and smart variables: on 16 LTS and 17.3 LTS only the survey link is piped into the app; piping in field labels, choices and app pages is present in 17.6 (values are filled in when the app downloads the project). |
 | **External Modules Alternate Directory** | Allows loading external modules from a non-default directory path. Useful for staging or internal module development. Multiple directories can be separated with a pipe \| |
 | **File Version History for 'File Upload' Fields** | When enabled, users can upload a new file to a File Upload field without deleting the current one — previous versions are preserved and accessible from the Data History popup. If disabled, users must delete the current file before uploading a replacement. Can be enabled or disabled per project on the Project Setup page |
 | **Standardized Field (CDE) feature in the Online Designer** | Formerly Field Bank. Lets users pull fields from standardized catalogs in the Online Designer. If disabled, the feature is hidden for all users. On 16.0 LTS the setting is labelled **Enable the Field Bank in the Online Designer?** See [RC-FD-06 — Online Designer: Instrument & Field Management](RC-FD-06_Online-Designer-Instrument-and-Field-Management.md) |

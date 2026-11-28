@@ -136,7 +136,7 @@ Form Display Logic can drive three separate surfaces: **data entry forms**, **Su
 
 > **Note on upgrading:** if the Survey Auto-Continue or MyCap settings were enabled before the upgrade, REDCap applied that setting to **every** FDL condition in the project during the upgrade, preserving the previous behaviour. That is the correct migration, but it means a project upgraded from below 15.7.3 starts with the setting switched on everywhere — review the conditions individually if you want the finer control the feature offers.
 
-MyCap support arrived slightly earlier as the project-wide **"Enable support for MyCap App"** checkbox in the FDL setup dialog (15.5.1), which is a practical way to disable specific MyCap tasks conditionally.
+MyCap support arrived slightly earlier as the project-wide **"Enable support for MyCap App"** checkbox in the FDL setup dialog (15.5.1). From 15.7.3 that checkbox no longer exists: tick **MyCap Tasks** under *Apply to* on each condition that should control MyCap tasks.
 
 **How MyCap uses the conditions.** If no condition in the project applies to MyCap Tasks, Form Display Logic has no effect in MyCap. Once **any** condition applies to MyCap Tasks, MyCap uses only the MyCap-flagged conditions: a task is shown only if one of its MyCap-flagged conditions is true, and a task whose form has no MyCap-flagged condition is not shown. A condition with MyCap Tasks set to `n` never makes a task visible. To keep a task always available alongside other MyCap conditions, give it its own condition with MyCap Tasks set to `y` and an always-true logic such as `[record_id]<>""`.
 

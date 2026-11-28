@@ -4939,8 +4939,8 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-TXT-01 — Texting in REDCap: Setup and Usage
 - RC-INFRA-03 — REDCap Versions, Release Lines & Patching
 - RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links
-- RC-MYCAP-05 — MyCap: App Settings & Participant Management
 - RC-MYCAP-08 — MyCap: Testing
+- RC-MYCAP-05 — MyCap: App Settings & Participant Management
 - RC-PIPE-16 — Smart Variables: MyCap
 - RC-INST-01 — Institution-Specific Settings & Policies — Production
 

@@ -9,7 +9,7 @@ verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — le
   menu items and visibility behaviour checked against source code; pages not re-captured
 prerequisites:
 - RC-NAV-UI-01 — Project Navigation UI
-version: '1.3'
+version: '1.4'
 last_updated: 2026-11
 related:
 - id: RC-NAV-UI-01
@@ -150,7 +150,7 @@ each item has a short grey description line under it.
 | **Survey Distribution Tools** | Conditional      Appears when surveys are enabled in the project **and** the user has the Survey Distribution Tools right. Manage survey links, send email/SMS invitations, and view the invitation log. |
 | **Rewards** | Conditional      Where enabled (a REDCap+ feature). Manages participant rewards. See [RC-PLUS-01 — REDCap+: Overview and Subscription](RC-PLUS-01_REDCap-Plus-Overview-and-Subscription.md). |
 | **Clinical Data Mart** | Conditional      Where Clinical Data Mart is enabled for the project. Pulls EHR data into the project. See [RC-CDIS-03 — Clinical Data Mart (CDM): Setup and Usage](RC-CDIS-03_Clinical-Data-Mart-Setup-and-Usage.md). |
-| **MyCap Participant Management** | Conditional      Manage participants using the MyCap mobile app. Requires MyCap to be enabled. As of MyCap 2.0 (September 2023, REDCap v13.10.0+), longitudinal projects are supported. Consult your support team before using. |
+| **MyCap Participant Management** | Conditional      Manage participants using the MyCap mobile app. Requires MyCap to be enabled and the Manage MyCap Participants user right. MyCap tasks themselves are enabled and scheduled from the Online Designer, not from this page. As of MyCap 2.0 (September 2023, REDCap v13.10.0+), longitudinal projects are supported. Consult your support team before using. |
 | **Record shortcuts** | Conditional      When a user is actively viewing a record, shortcuts to that record's instruments and record home page appear dynamically in this section. |
 
 > **Version caveat (present in 17.6 Standard, not in 17.3 LTS):** The **Manage** link next to Record Status Dashboard is not shown on 17.3 LTS. On LTS, open the Record Status Dashboard and create or edit custom dashboards from that page.
