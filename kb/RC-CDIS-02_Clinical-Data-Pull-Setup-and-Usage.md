@@ -7,10 +7,10 @@
 | **Domain** | Clinical Data Interoperability Services |
 | **Applies To** | Institutions using real-time, prospective clinical data collection from an EHR |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.5.4 (Standard) / v17.3.18 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Clinical Data Pull behaviour checked against source code; pages not re-captured |
 | **Prerequisite** | [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md)|
-| **Version** | 1.2 |
-| **Last Updated** | 2026-10 |
+| **Version** | 1.3 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md); [RC-CDIS-03 — Clinical Data Mart (CDM): Setup and Usage](RC-CDIS-03_Clinical-Data-Mart-Setup-and-Usage.md); [RC-CDIS-04 — CDP vs CDM: Feature Comparison](RC-CDIS-04_CDP-vs-CDM-Feature-Comparison.md)|
 | **Synonyms** | how do i pull ehr data one patient at a time; set up clinical data pull cdp; adjudicate imported clinical data before saving; review and approve ehr data in redcap; real-time prospective clinical data collection; map ehr fields to redcap fields cdp; patient-by-patient clinical data import; cdp adjudication workflow |
@@ -23,13 +23,13 @@
 
 ## 1. Overview
 
-Clinical Data Pull (CDP) is a REDCap module that imports clinical data from an EHR system one patient at a time. It uses an adjudication workflow, meaning all imported data is held in a temporary cache and must be reviewed and approved by project users before it is saved. CDP is ideal for real-time, prospective clinical studies and longitudinal research where data quality review is important.
+Clinical Data Pull (CDP) is a REDCap module that imports clinical data from an EHR system one patient at a time. Imported data is held in a temporary cache until it is **adjudicated** into the project: reviewed by users under the default **Manual** method, or saved in bulk or automatically under the **Instant** or **Automatic** method (section 6.1). CDP is ideal for real-time, prospective clinical studies and longitudinal research where data quality review is important.
 
 ---
 
 ## 2. What Is Clinical Data Pull (CDP)?
 
-**Clinical Data Pull (CDP)** is a REDCap module that imports clinical data from an EHR into a REDCap project — one patient at a time. It uses an **adjudication workflow**, meaning all incoming EHR data is held in a temporary cache and must be reviewed and approved by a user before it is officially saved in the project.
+**Clinical Data Pull (CDP)** is a REDCap module that imports clinical data from an EHR into a REDCap project — one patient at a time. It uses an **adjudication workflow**: incoming EHR data is held in a temporary cache until it is accepted and saved into the project, by a reviewing user (**Manual**, the default) or in bulk using preselect strategies (**Instant** / **Automatic**).
 
 CDP is best suited for:
 - Real-time data collection
@@ -40,7 +40,7 @@ CDP is best suited for:
 
 ## 3. Enabling CDP for a Project
 
-Only a REDCap administrator can enable CDP for a project. This is done via the **Project Setup** page for the individual project. Once enabled, users with **CDP Setup/Mapping privileges** in the project can access the CDP Mapping page.
+Only a REDCap administrator can enable CDP for a project. This is done via the **Project Setup** page for the individual project. Once enabled, users with the CDP **Setup / Mapping** user privilege can access the CDP Mapping page, and users with the **Adjudicate Data** privilege can review and save EHR data. By default only administrators can grant these privileges (unless **"Allow normal users to grant CDP user privileges"** is turned on in the CDIS Control Center settings).
 
 To contact your REDCap administrator about enabling CDP for a project, follow your institution's process, which may include checks for IRB approval and EHR access authorization.
 
@@ -56,7 +56,7 @@ CDP supports two types of mapped fields:
 
 **One-time (non-temporal) fields** — Data that exists once per patient (e.g., demographics). This data is fetched immediately when a patient is added to the project via the EHR Launch.
 
-**Temporal fields** — Data that repeats over time (e.g., lab results, vitals). These fields require an associated REDCap date or date/time field. Data is only retrieved once the associated date field has a value. The date field and a configured **± day offset** together define the time window for the query.
+**Temporal fields** — Data that repeats over time (e.g., lab results, vitals). These fields require an associated REDCap date or date/time field (a Text Box with date or datetime validation). Data is only retrieved once the associated date field has a value. The date field and a configured **day offset** together define the time window for the query. The project's **Default day offset** is 7 days, and each offset can look before the date (**-**), after it (**+**) or both ways (**±**).
 
 Example: If the associated date field contains `2024-03-15` and the day offset is `1`, REDCap queries the EHR for values from `2024-03-14` through `2024-03-16`. Values outside this range are ignored.
 
@@ -65,7 +65,9 @@ Example: If the associated date field contains `2024-03-15` and the day offset i
 - CDP supports one-to-many, many-to-one, and many-to-many field mappings between EHR fields and REDCap fields.
 - Temporal fields can be mapped to fields in a classic project, to events in a longitudinal project, or to repeating instruments/events.
 - Mappings for Allergies, Medications, and Problem List are merged per category and stored in a Notes/Paragraph field.
-- Mappings can be adjusted at any time in a CDP project.
+- Mappings can be adjusted at any time in a CDP project. Changing the mappings resets each record's fetch status, so data for all records is fetched again.
+- Only one REDCap field can be mapped to the patient identifier (MRN).
+- Checkbox, File Upload, Descriptive Text, SQL and instrument status (Complete?) fields cannot be mapped.
 
 ### Preview Fields
 
@@ -73,7 +75,7 @@ On the mapping page, up to 5 source fields can be designated as **preview fields
 
 ### Clinical Notes (DocumentReference)
 
-CDP can import clinical notes from the EHR using the FHIR `DocumentReference` resource. Notes are only stored if they are in HTML format. For clinical notes in other formats, use the Clinical Data Mart (CDM) instead.
+CDP can import clinical notes from the EHR using the FHIR `DocumentReference` resource. Notes are only stored if they are in HTML format; the HTML is cleaned of unsafe content and long notes are cut off at 65,535 characters. For clinical notes in other formats, use the Clinical Data Mart (CDM) instead.
 
 When mapping a field for clinical notes:
 - Use a **Notes Box** field type to accommodate large text
@@ -82,7 +84,7 @@ When mapping a field for clinical notes:
 
 ### Demography Field Coding
 
-For the fields **race**, **sex**, and **ethnicity**, CDP requires that answer choices be coded using specific standardized values aligned with FHIR terminology. Contact your REDCap administrator for the required code list if you are setting up these mappings.
+For the fields **race**, **sex**, and **ethnicity**, CDP requires that answer choices be coded using specific standardized values aligned with FHIR terminology. The required code lists are shown in the CDP **"Tell me more"** dialog on the Project Setup page; your REDCap administrator can also provide them.
 
 #### Expanded demographic mappings
 
@@ -92,7 +94,7 @@ The set of demographic data CDIS can retrieve has widened considerably:
 | --- | --- |
 | **FHIR ID** available as a patient identifier, plus personal preferences such as **patient pronouns** | 15.3.3 |
 | **Multi-race mapping** — a new optional "Race (all coded values)" field captures **every** race the EHR sends, without breaking existing single-value mappings | 15.9.0 |
-| **Gender identity** can be mapped **separately** from legal sex, sex assigned at birth, and sex for clinical use, where the EHR supplies those values distinctly | 17.1.3 |
+| **Gender identity** can be mapped **separately** from legal sex and sex for clinical use, where the EHR supplies those values distinctly | 17.1.3 |
 
 > **Important:** The 15.9.0 and 17.1.3 additions exist because the earlier single-field model silently lost information. A patient recorded in the EHR with several races, or with a gender identity distinct from their legal sex, previously had that collapsed into one value on import. If your project began before these versions and those variables matter analytically, the historical data may be less complete than the current mapping suggests — check before combining old and new records.
 
@@ -104,13 +106,15 @@ The set of demographic data CDIS can retrieve has widened considerably:
 
 ### 1. EHR Launch
 
-**EHR Launch** means opening REDCap as an embedded window from within the EHR interface. This is always the required first step — it initiates the user's OAuth2 authorization for FHIR services.
+**EHR Launch** means opening REDCap as an embedded window from within the EHR interface. This is the usual first step — it initiates the user's OAuth2 authorization for FHIR services.
 
-- A list of CDP-enabled projects is displayed. The user can add the current patient to a project by clicking **Add patient**.
+- A list of the CDP-enabled projects the user has access to is displayed. The user can add the current patient to a project by clicking **Add patient**, which requires the **Create Records** user right in that project.
 - Non-temporal fields (e.g., demographics) are fetched immediately when a patient is added.
 - Once inside a project, the user can enter data normally and adjudicate CDP data.
 
 After completing at least one EHR Launch, the user is authorized and can use CDP from either inside the EHR window or from the REDCap side in a normal browser.
+
+> **Note:** REDCap's help text says an EHR Launch is always required first, but the project's EHR access panel also offers a **Standalone Launch**, which authorizes the user from a normal browser without opening REDCap inside the EHR. Whether it works depends on how your institution's EHR app is registered — ask your REDCap administrator.
 
 ### 2. REDCap Side (Outside the EHR)
 
@@ -124,29 +128,45 @@ Users can access their REDCap project from a regular browser and pull data for e
 
 ## 6. Adjudication
 
-**Adjudication** is the process of reviewing and approving EHR data before it is saved in the project. All pulled data is stored in a temporary cache first.
+**Adjudication** is the process of accepting cached EHR data and saving it in the project. How it happens depends on the project's adjudication method (section 6.1).
 
-The adjudication screen can be accessed from two places:
-1. **Record Status Dashboard** — A column shows the count of pending items per record. Click the count to open the adjudication screen.
+With the **Manual** method, the adjudication screen can be accessed from two places:
+1. **Record Status Dashboard** — For users with the Adjudicate Data privilege, a column shows the count of pending items per record. Click the count to open the adjudication screen.
 2. **Data entry form** — A red counter at the top of the page indicates pending items. Click **View** to open the adjudication screen.
 
 On the adjudication screen:
-- If only one source value was returned for a field, it is pre-selected automatically.
-- For temporal fields with multiple values on the same calendar date as the REDCap date field, the matching value is pre-selected automatically (unless a pre-selection rule like "Minimum value" or "Latest value" is set on the mapping page).
+- REDCap pre-selects a value where it can: one matching the value already in REDCap, else the one picked by the field's preselect strategy (e.g. "Minimum value" or "Latest value", set on the mapping page), else the first value returned. Always check the pre-selected values.
 - The user selects the radio button for each value to import, then clicks **Save** to store the values in the project.
 - Unadjudicated items can be left and returned to later.
 
-### 6.1 Adjudication display options *(17.2.1+)*
+### 6.1 Adjudication method: Manual, Instant or Automatic
 
-The adjudication modal gained controls for narrowing what is shown, which matters on records with many source values:
+The **Adjudication method** setting on the CDP mapping page decides whether a person reviews each value:
 
-- show **matching REDCap values first**
-- limit results to the **current instrument**
-- then narrow further to the **current event or instance**
+| Method | What happens |
+|---|---|
+| **Manual** (default) | A user reviews and accepts each record's data on the adjudication screen, as above. |
+| **Instant** | A Record Status Dashboard button (for users with Adjudicate Data) saves all pending data for the records on the current dashboard page in one step, optionally as a background process. |
+| **Automatic** | A background job (which runs every few minutes) saves newly pulled data into the records, with no user review. |
+
+- **Instant** and **Automatic** need a **preselect strategy** on **every** temporal field mapping, which REDCap uses to pick the value to save; otherwise the method switches back to **Manual**. Saved values can **overwrite existing data**.
+- They are only offered if the administrator allows **"Enable Instant Adjudication for all CDP projects?"** in the CDIS Control Center settings (on by default in a new installation).
+
+> **Important:** Instant and Automatic save EHR data without anyone looking at it first. Confirm with your study team that every preselect strategy picks the right value, and spot-check saved values.
+
+### 6.2 Adjudication display options
+
+The adjudication modal has controls for narrowing what is shown, which matters on records with many source values:
+
+- **Show matching REDCap values** — a toggle, off by default
+- limit results to the **current instrument** (**Display this form only**)
+- then narrow further to the **current event or instance** (**Current event/instance only**)
+
+> **Version caveat (16.0.x LTS):** Only the **Show matching REDCap values** toggle exists; the instrument and event/instance filters, and the pre-fetch check below, arrived in 17.2.1. On 16.0.x, check which event or instance each listed value belongs to.
 
 REDCap also validates the record identifier and the mapped temporal reference field **before** fetching source data, so an invalid value produces a clear message rather than an empty or confusing result set.
 
-### 6.2 How adjudication has changed
+### 6.3 How adjudication has changed
 
 The adjudication workflow was rebuilt across many releases. If you are working from older notes or training material, expect differences.
 
@@ -162,7 +182,7 @@ The adjudication workflow was rebuilt across many releases. If you are working f
 
 > **Version caveat (below 15.7.1 Standard):** In longitudinal projects adjudicating data across multiple events, the system could become confused about which event incoming EHR data belonged to, **possibly saving data to the wrong event**.
 
-### 6.3 Mapping Helper
+### 6.4 Mapping Helper
 
 The **Mapping Helper** supports setup and troubleshooting without needing a live EHR fetch:
 
@@ -181,13 +201,20 @@ Mapping management itself was also reworked — a form-based workflow with bette
 
 ## 7. Automatic Data Monitoring (Cron Job)
 
-Once a patient has been added to a CDP project, REDCap automatically monitors the EHR for new data via a cron job. This continues for a configurable number of days defined by the setting **"Time of inactivity after which REDCap will stop checking for new data"**, which is set by the administrator on the CDIS Control Center page.
+Once a patient has been added to a CDP project, REDCap automatically re-checks the EHR for new data for that record in the background. Both timings are set by the administrator on the CDIS Control Center page:
+
+- Each record is re-checked at a set interval (default every **24 hours**).
+- A record stays queued only while it was changed (data entry, file upload, locking or e-signature) within the **"Time of inactivity after which REDCap will stop checking for new data"** (default **7 days**). Editing it again re-queues it.
+- The project must have had activity in that window and be in **Development** or **Production** status.
+- Temporal fields with a future date keep being checked.
+
+Background checks use a project user's stored EHR authorization (see Token Priority Rules in RC-CDIS-01). Fetched data waits for adjudication unless the project uses the **Automatic** method.
 
 ---
 
 ## 8. User Access Web Service (Optional)
 
-Administrators can optionally set up a **User Access Web Service** to add an extra layer of control over which users are authorized to adjudicate data from the EHR. This is configured by the REDCap administrator and technical team, and provides finer-grained access management beyond standard project user rights.
+Administrators can optionally set up a **User Access Web Service** to add an extra layer of control over which users are authorized to adjudicate data from the EHR. This is configured by the REDCap administrator and technical team. If no service address is set, everyone with the CDP privileges is allowed; if the service fails, the user is denied. REDCap checks once per project per login session.
 
 ---
 
@@ -203,10 +230,13 @@ Temporal fields (like lab results or vitals) will not be fetched from the EHR un
 Yes. CDP supports many-to-many field mappings, meaning one EHR field can map to multiple REDCap fields, and one REDCap field can receive data from multiple EHR fields. This flexibility allows you to organize EHR data according to your study's needs.
 
 **Q: How long does the automatic cron job monitor for new EHR data after a patient is added?**
-The duration is configurable by your REDCap administrator on the CDIS Control Center page. The setting is called "Time of inactivity after which REDCap will stop checking for new data." Once this period elapses, automatic monitoring stops, though users can still manually pull data by entering the MRN.
+It depends on activity, not on when the patient was added. A record is re-checked (default every 24 hours) while it has been changed within the administrator's "Time of inactivity after which REDCap will stop checking for new data" (default 7 days); after that, monitoring stops until the record is edited again. Users can still pull data manually by opening the record.
 
 **Q: What is the difference between adjudicating one value versus multiple values?**
-If the EHR returns only one value for a field, it is pre-selected on the adjudication screen automatically. If multiple values are returned (e.g., multiple lab results on the same date), the user must select which value(s) to import. Pre-selection rules like "Minimum value" or "Latest value" can be configured on the mapping page to auto-select a value when multiple results exist.
+REDCap pre-selects a value where it can (one matching REDCap, else the field's preselect strategy such as "Minimum value" or "Latest value", else the first value). When several values come back (e.g. multiple lab results on one date), check the pre-selection before clicking **Save**.
+
+**Q: Does every value pulled from the EHR have to be reviewed by a person?**
+Only with the default **Manual** adjudication method. With **Instant**, a user saves all pending data for a Record Status Dashboard page in one step; with **Automatic**, a background job saves newly pulled data every few minutes with no review. Both need a preselect strategy on every temporal field and the system-wide Instant Adjudication option (on by default).
 
 **Q: Can clinical notes be imported in any format?**
 No. CDP only imports clinical notes if they are in HTML format. If your EHR stores notes in other formats (plain text, PDF, etc.), you cannot import them via CDP. Use the Clinical Data Mart (CDM) instead, which accepts notes in any format.
@@ -217,13 +247,17 @@ No. CDP only imports clinical notes if they are in HTML format. If your EHR stor
 
 **Forgetting to map the patient identifier field (MRN) before enabling EHR Launch.** CDP requires a field mapped to the EHR patient identifier so that REDCap knows which patient record to retrieve. If the MRN field is not mapped, users will not be able to add patients from the EHR. Always map your institution's patient ID field first.
 
-**Not understanding the difference between EHR Launch and REDCap-side access.** EHR Launch (opening REDCap from inside the EHR) is required for initial OAuth2 authorization, but after that, users can access CDP from a regular browser. A common mistake is assuming users must always launch from the EHR. Once authorized, users have the flexibility to use either method.
+**Not understanding the difference between EHR Launch and REDCap-side access.** EHR Launch (opening REDCap from inside the EHR) is the usual way to get the initial OAuth2 authorization (a **Standalone Launch** from the project may also work, depending on your institution's EHR app registration). After that, users can access CDP from a regular browser. A common mistake is assuming users must always launch from the EHR. Once authorized, users have the flexibility to use either method.
 
 **Using day offsets that are too narrow for temporal fields.** The day offset defines a ± window around a date (e.g., ±1 day means 3 days total). If you set too narrow a window, relevant lab results or vitals that fall outside the range will be missed. Discuss appropriate windows with your clinical team before mapping temporal fields.
 
-**Assigning demography fields without using the correct FHIR terminology codes.** If you map race, sex, or ethnicity fields without the required standardized FHIR code lists, data validation will fail and the mapping will not work. Contact your REDCap administrator for the specific code lists required for these fields.
+**Assigning demography fields without using the correct FHIR terminology codes.** If you map race, sex, or ethnicity fields without the required standardized FHIR code lists, REDCap still lets you save the mapping, but the EHR values will not match your answer choices and will not import cleanly (they show up as problems at adjudication). Use the code lists in the CDP "Tell me more" dialog on the Project Setup page, or ask your REDCap administrator.
 
 **Adjudicating data without reviewing field names and units.** It is easy to approve EHR data quickly without noticing that values are in different units or that field labels don't match expectations. Always review the adjudication screen carefully, especially for numeric values (e.g., is this lab value in mg/dL or mmol/L?).
+
+**Switching to Instant or Automatic adjudication without checking the preselect strategies.** These save EHR data unreviewed and can overwrite existing values. Test the preselect strategies on a few records with Manual adjudication first.
+
+**Changing mappings on a live project without expecting a full re-fetch.** Any mapping change makes REDCap re-fetch data for every record, so new pending items can appear on records already adjudicated.
 
 ---
 

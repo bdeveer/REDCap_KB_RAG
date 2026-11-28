@@ -7,9 +7,9 @@
 | **Domain** | Clinical Data Interoperability Services |
 | **Applies To** | REDCap Administrators (Sections 4–6); study teams evaluating participant-mediated EHR data collection. Requires a REDCap+ subscription |
 | **Requires** | REDCap v17.3.0+ (Standard); LTS 17.3.x and higher. REDCap+ subscription required |
-| **Verified Against** | REDCap v17.3.6 (LTS); Control Center and project SHARE pages checked against source code of v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Control Center and project SHARE pages, participant authorization and data-saving behaviour checked against source code; pages not re-captured (originally written against v17.3.6 LTS) |
 | **Prerequisite** | [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md) |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-CDIS-02 — Clinical Data Pull (CDP): Setup and Usage](RC-CDIS-02_Clinical-Data-Pull-Setup-and-Usage.md); [RC-CDIS-03 — Clinical Data Mart (CDM): Setup and Usage](RC-CDIS-03_Clinical-Data-Mart-Setup-and-Usage.md); [RC-CDIS-04 — CDP vs CDM: Feature Comparison](RC-CDIS-04_CDP-vs-CDM-Feature-Comparison.md); [RC-PLUS-01 — REDCap+: Overview and Subscription](RC-PLUS-01_REDCap-Plus-Overview-and-Subscription.md); [RC-INFRA-03 — REDCap Versions, Release Lines & Patching](RC-INFRA-03_REDCap-Versions-Release-Lines-and-Patching.md) |
@@ -19,11 +19,11 @@
 
 ## 1. Overview
 
-**REDCap SHARE** lets research participants connect to their own healthcare provider's patient portal and authorize the transfer of selected clinical data into a REDCap project. The participant chooses their healthcare organization, signs in through that organization's patient portal, and decides whether to grant access. REDCap never sees or stores the participant's patient portal username or password.
+**REDCap SHARE** lets research participants connect to their own healthcare provider's patient portal and authorize the transfer of selected clinical data into a REDCap project. The participant chooses their healthcare organization, signs in through that organization's patient portal, and decides whether to grant access. Which data is requested is decided by the study's mappings; if the participant grants less access than those mappings need, the connection is refused with a message. REDCap never sees or stores the participant's patient portal username or password — it keeps only the resulting authorization.
 
 The distinction from REDCap's other EHR integrations is **who holds the relationship with the EHR**. Clinical Data Pull and Clinical Data Mart connect the *institution* to the institution's *own* EHR, so they only reach patients seen within that health system. SHARE is mediated by the participant, so it can retrieve data from supported healthcare organizations anywhere — including providers your institution has no relationship with. For a multisite study, or any study where participants receive care elsewhere, that is the difference between having clinical data and not having it.
 
-This article covers what SHARE is, how it compares with CDP and CDM, and the administrator onboarding path. It was first written from the Control Center Information page and the release notes; the Control Center and project SHARE pages described here have since been checked against source code, but not yet on a subscribed live instance.
+This article covers what SHARE is, how it compares with CDP and CDM, and the administrator onboarding path. It was first written from the Control Center Information page and the release notes; the pages and behaviour described here have since been checked against source code, but not yet on a subscribed live instance.
 
 > **Version caveat (introduced 17.3.0; reaches LTS with the 17.3.x line):** SHARE does not exist on earlier versions and **requires a REDCap+ subscription**. On a 17.3.x+ instance without a subscription, administrators can still open the Control Center SHARE page and read the onboarding information, but the **Configuration Settings** tab and the generated-routes section are hidden. What actually stops is the participant side: SHARE participant links and the SHARE Smart Variables do not work. If you plan to use SHARE, confirm the subscription first rather than judging by whether the Control Center page opens. SHARE is not present in LTS 16.0.x at all, and behaves the same in 17.3.31 LTS and 17.6.5 Standard. Note also that REDCap 17.2.1 fixed a documentation bug where SHARE-related Smart Variables appeared in the Smart Variables reference before the feature had shipped; if you saw them on 17.2.0, they were not usable.
 
@@ -41,11 +41,11 @@ Data flows because the *participant* authorized it at their own provider, not be
 
 ### Healthcare organization catalog
 
-The list of EHR endpoints a REDCap instance can offer participants. SHARE supports automatic downloading of these lists from external provider catalogs — **Epic**, **Oracle Health**, or Vanderbilt-curated lists — rather than requiring each endpoint to be registered by hand.
+The list of EHR endpoints a REDCap instance can offer participants. The organizations come from the **Epic** and **Oracle Health** provider directories, but in practice Vanderbilt pulls those directories and curates them: every other institution's catalog is refreshed automatically from Vanderbilt's curated feed, so no endpoint has to be registered by hand. A project can hide catalog organizations it does not want participants to choose. SHARE uses **FHIR R4** only; an organization that offers only the older DSTU2 version fails, with guidance shown.
 
 ### Dynamic client registration
 
-The mechanism by which REDCap registers itself as a client with a supported EHR automatically, instead of an administrator arranging a client ID per organization.
+The mechanism by which REDCap registers itself as a client with a supported EHR automatically, instead of an administrator arranging a client ID per organization. It is used for **Epic**: after a participant authorizes, REDCap registers a client for that participant, which lets the connection be renewed in the background. **Oracle Health** instead uses the institution's own client ID received at onboarding, and the SMART Health IT sandbox uses a public client.
 
 ### Allow list
 
@@ -144,7 +144,7 @@ A disabled project with SHARE evidence is worth checking before a study is close
 
 **Project SHARE pages.** Once SHARE is enabled for a project, users with the REDCap SHARE user right see these pages: **Home**, **Setup Wizard**, **Metrics**, **Records**, **Mapping**, **Settings** and **Integrity**. Five further pages are visible only to REDCap administrators, regardless of the user right: **Job Issues**, **Tokens**, **FHIR Diagnostics**, **Payloads** and **Docs**.
 
-The capability list below comes from the release notes; confirm the specifics against a subscribed instance before relying on them operationally.
+The capability list below comes from the release notes and has been checked against source code; confirm the specifics on a subscribed instance before relying on them operationally.
 
 - Connections to **multiple** EHR patient portals, not just one
 - **Configurable mapping** of EHR data to REDCap fields and forms
@@ -159,7 +159,18 @@ Refinements added in 17.3.1:
 - Provider-specific **CarePlan** searches for Epic and SMART Health IT, with clearer guidance when an EHR requires an unsupported category
 - **System Statistics** distinguishes project participants from EHR-specific REDCap records within the SHARE totals
 
-> **Note — pending live confirmation.** The Control Center tabs and the project SHARE page list in Sections 5 and 6 were checked against source code, but not yet on a subscribed live instance. The detailed behaviour of the project setup pages, dashboards and mapping interface has not yet been reviewed, and this article should be extended once it has.
+**How retrieved data is saved.**
+
+- Data is fetched and saved **in the background** after the participant authorizes, so expect a delay before it appears in the record. It is saved like any other record save; repeating instances are appended and duplicates are filtered out.
+- Each retrieved payload is saved **all or nothing**: if one mapped value cannot be saved, nothing from that payload lands. Fix the mapping, then reprocess the payload from the **Payloads** page.
+- When the same participant connects a **second** healthcare organization, REDCap creates a **new record** for that organization's data, linked to the same participant. Plan analysis and reports for more than one record per person.
+- Raw FHIR payloads are kept for about 30 days so they can be reviewed and reprocessed on the **Payloads** page. Include this when describing data handling to an IRB or in a privacy description.
+
+**Choosing one occurrence in a mapping.** When an EHR returns several values for a mapped item, a mapping can be set to keep just one of them.
+
+> **Version caveat (17.3.x LTS vs 17.6 Standard):** On 17.3.x LTS the option is **Filter by Index**, counted from 0 (0 = first). In 17.6 it is replaced by **Select occurrence**, counted from 1 (1 = first); one occurrence per mapping, and the field stays blank if that occurrence does not exist. Check which wording your instance shows before entering a number, and review these mappings after upgrading from 17.3.x to 17.6.
+
+> **Note — pending live confirmation.** The Control Center tabs, the project SHARE page list and the behaviour in Sections 5 and 6 were checked against source code, but not yet on a subscribed live instance. The project setup pages, dashboards and mapping interface have not yet been reviewed screen by screen, and this article should be extended once they have.
 
 ---
 
@@ -175,7 +186,7 @@ Refinements added in 17.3.1:
 
 **Q: Does REDCap store the participant's patient portal username and password?**
 
-**A:** No. The participant authenticates directly with their healthcare organization's portal, and REDCap receives a scoped authorization rather than credentials. REDCap does not collect or store the username or password.
+**A:** No. The participant authenticates directly with their healthcare organization's portal, and REDCap receives a scoped authorization rather than credentials. REDCap keeps that authorization so it can retrieve the data, but never collects or stores the username or password.
 
 **Q: We have a REDCap+ subscription. Can we start using SHARE today?**
 
@@ -191,7 +202,11 @@ Refinements added in 17.3.1:
 
 **Q: Which EHR systems does SHARE support?**
 
-**A:** It supports automatic organization-list downloading from Epic, Oracle Health and Vanderbilt-curated catalogs, and 17.3.1 added provider-specific handling for Epic and SMART Health IT. Your institution receives client IDs for Epic and Oracle Health as part of onboarding. Whether a given participant's provider is reachable depends on that organization appearing in your catalog.
+**A:** Epic and Oracle Health organizations using FHIR R4, plus the SMART Health IT sandbox for testing; 17.3.1 added provider-specific handling for Epic and SMART Health IT. The organization list comes from the Epic and Oracle Health directories, curated by Vanderbilt and refreshed automatically into your catalog. Your institution receives client IDs for Epic and Oracle Health as part of onboarding. Whether a given participant's provider is reachable depends on that organization appearing in your catalog and not being hidden by the project.
+
+**Q: A participant connected a second healthcare organization. Why is there a new record?**
+
+**A:** By design. Data from each additional organization goes into a new record linked to the same participant, rather than into the first record. Account for this in reports and analysis.
 
 **Q: Where can participants read about SHARE before they consent?**
 
@@ -211,7 +226,7 @@ Refinements added in 17.3.1:
 
 **Enabling SHARE for a project and stopping there.** Project users additionally need the REDCap SHARE user right before they can open the setup pages or dashboards. The symptom is a study coordinator reporting that the feature "isn't there" in a project where it demonstrably is.
 
-**Expecting SHARE to reach any provider.** A participant can only connect to a healthcare organization present in your instance's catalog. Catalogs are downloaded from Epic, Oracle Health or Vanderbilt-curated lists, so a participant whose provider is absent cannot contribute data no matter how willing they are. Check catalog coverage against your expected population before promising SHARE data in a protocol.
+**Expecting SHARE to reach any provider.** A participant can only connect to a healthcare organization present in your instance's catalog. Catalogs are refreshed from Vanderbilt's curated feed of Epic and Oracle Health organizations, and only FHIR R4 endpoints work, so a participant whose provider is absent or offers only DSTU2 cannot contribute data no matter how willing they are. Check catalog coverage against your expected population before promising SHARE data in a protocol.
 
 **Sending participant links before testing the full workflow.** SHARE spans a participant-facing authorization journey, field mappings, user rights and an import path. Each can be individually correct while the end-to-end result is wrong, and participants are a poor audience to debug against — a failed or confusing authorization is not usually retried. Test the whole path with a real record first.
 
