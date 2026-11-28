@@ -634,6 +634,10 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-CC-21 — Control Center: Overview & Navigation
 - RC-CC-24 — Control Center: Edit Project Settings
 - RC-AI-01 — REDCap AI Tools: Overview & Security
+- RC-AI-02 — AI Writing Tools
+- RC-AI-03 — AI Translations
+- RC-AI-04 — AI Summarization
+- RC-INFRA-01 — Self-Hosting a Private REDCap Instance for Development, Testing & Validation
 - RC-INFRA-02 — Self-Hosting REDCap on a Synology NAS with Docker Compose
 - RC-MLM-01 — Multi-Language Management
 
@@ -1388,6 +1392,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 
 **Outbound links:**
 - RC-AI-01 — REDCap AI Tools: Overview & Security
+- RC-CC-26 — Control Center: AI Configuration Settings
 - RC-FD-02 — Online Designer
 - RC-AI-04 — AI Summarization
 - RC-AI-03 — AI Translations
@@ -1408,6 +1413,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 **Outbound links:**
 - RC-AI-01 — REDCap AI Tools: Overview & Security
 - RC-MLM-01 — Multi-Language Management
+- RC-CC-26 — Control Center: AI Configuration Settings
 - RC-AI-02 — AI Writing Tools
 - RC-AI-04 — AI Summarization
 
@@ -1430,6 +1436,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-AI-01 — REDCap AI Tools: Overview & Security
 - RC-EXPRT-01 — Data Export: Overview & Workflow
 - RC-EXPRT-06 — Custom Reports: Setup & Field Selection
+- RC-CC-26 — Control Center: AI Configuration Settings
 - RC-AI-02 — AI Writing Tools
 - RC-AI-03 — AI Translations
 - RC-EXPRT-07 — Custom Reports: Filtering & Ordering
@@ -4545,6 +4552,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-CC-17 — Control Center: Database Query Tool
 - RC-CC-03 — Control Center: Security & Authentication
 - RC-CC-02 — Control Center: General System Configuration
+- RC-CC-26 — Control Center: AI Configuration Settings
 
 **Inbound links (referenced by):**
 - RC-CC-02 — Control Center: General System Configuration

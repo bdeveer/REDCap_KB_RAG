@@ -267,8 +267,8 @@ version on every article, because each source-reviewed article gets a pinned
 | 8b Control Center II | CC-10–18 (9; LTS differences, 2–3 per agent) | Done 2026-11-27 (9 + 1 from the sweep) |
 | 8c Control Center III | CC-19–26 (8; LTS differences, 2 per agent) | Done 2026-11-27 (8; sweep found nothing) |
 | 8d REDCap+ and modules | PLUS-01–05, EM-01, TXT-02 (7) | Done 2026-11-25 (7 + 4 from the sweep) |
-| 8e AI and DDP | AI-01–04, DDP-02 (5) | — |
-| 8f CDIS | CDIS-01–05 (5) | — |
+| 8e AI and DDP | AI-01–04, DDP-02 (5) | Done 2026-11-28 (5 + 1 from the sweep) |
+| 8f CDIS | CDIS-01–05 (5) | Done 2026-11-28 (5; sweep found nothing) |
 | 9a MyCap I | MYCAP-01–04 (4) | — |
 | 9b MyCap II | MYCAP-05–08 (4) | — |
 | 9c Mobile, texting, messenger | MOB-01, TXT-01, MSG-01 (3) | — |

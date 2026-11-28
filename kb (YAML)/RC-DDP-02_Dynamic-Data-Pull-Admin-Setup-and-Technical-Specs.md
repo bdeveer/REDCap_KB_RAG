@@ -5,12 +5,12 @@ domain: Integration — Dynamic Data Pull
 applies_to:
 - REDCap Administrators
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — DDP Custom
+  behaviour checked against source code; pages not re-captured
 prerequisites:
 - RC-DDP-01 — Dynamic Data Pull — Overview & User Guide
-version: '1.0'
-last_updated: '2026'
+version: '1.1'
+last_updated: 2026-11
 related:
 - id: RC-DDP-01
   title: Dynamic Data Pull — Overview & User Guide
@@ -49,8 +49,6 @@ The three web services are:
 | **Data Web Service** | Required | Returns actual data values for a given record from the source system |
 | **User Access Web Service** | Optional | Validates whether the current REDCap user is authorized to access source system data |
 
-REDCap v5.9.0+ is required to use the DDP.
-
 ---
 
 # 3. Control Center Configuration
@@ -60,7 +58,9 @@ The DDP is configured at **Control Center → Miscellaneous Modules → Dynamic 
 ### Enable Dynamic Data Pull (DDP)
 **Options:** Disabled / Enabled
 
-Enables or disables DDP at the system level. Once enabled globally, an administrator can then activate it for individual projects via each project's Project Setup page (under "Optional Modules and Customizations").
+Enables or disables DDP at the system level. Once enabled globally, an administrator can then activate it for individual projects via each project's Project Setup page (under "Optional Modules and Customizations"). Only an administrator can enable DDP for a project; project users see the option greyed out, with a link to more information.
+
+> **Note:** The FHIR-based Clinical Data Pull is configured in the same Control Center section but on a separate page. A project uses either Custom DDP or Clinical Data Pull (FHIR), not both.
 
 > **Note:** If either the Metadata Web Service or Data Web Service URLs are not defined or are not functioning correctly, the DDP will not work. It is strongly recommended to have both services built and tested before enabling DDP system-wide.
 
@@ -79,7 +79,7 @@ Sets the display name for the external source system as shown to users throughou
 
 The URL of the institution's Metadata Web Service endpoint. REDCap calls this service when users are mapping fields on the DDP setup page. The service must return a list of all available source system fields and their attributes.
 
-A **Test** button is provided on the settings page to verify the URL is reachable from the REDCap web server.
+A **Test** button is provided on the settings page to verify the URL is reachable from the REDCap web server. It only checks reachability; it does not check that the service returns valid data.
 
 ---
 
@@ -95,7 +95,7 @@ A **Test** button is provided to verify the URL is reachable.
 ### URL for User Access Web Service
 **Optional**
 
-The URL of the institution's User Access Web Service endpoint. When configured, REDCap calls this service once per project per session to verify that the current user is authorized to access data from the source system. If the service indicates the user does not have access, they receive an error message when attempting to adjudicate data.
+The URL of the institution's User Access Web Service endpoint. When configured, REDCap calls this service to verify that the current user is authorized to access data from the source system; the answer is cached per project per session. If the service indicates the user does not have access, they receive an error message when attempting to fetch or adjudicate data.
 
 This service adds an extra layer of security and is particularly important when the User Rights setting below is configured to allow normal users to grant DDP privileges.
 
@@ -133,19 +133,16 @@ Choosing **Yes** is most appropriate when a User Access Web Service is in place 
 ### Data Fetch Interval
 **Default:** 24 hours | **Range:** 1–999 hours
 
-How frequently REDCap's background cron job will re-check the source system for new data for each active record in DDP-enabled projects. The exact check time per record is calculated from the time of the last fetch for that record.
+How frequently REDCap's background cron job will re-check the source system for new data for each active record in DDP-enabled projects. The exact check time per record is calculated from the time of the last fetch for that record. Only projects in Development or Production status are fetched automatically; Completed projects are not.
+
+The same interval also limits re-fetching when a user opens a record: if the record was fetched within the interval, REDCap uses the cached data instead of calling the Data Web Service again.
 
 ---
 
 ### Inactivity Timeout
 **Default:** 7 days | **Range:** 1–100 days
 
-The amount of project or record inactivity after which REDCap stops automatically fetching data for that project or record:
-
-- If a DDP-enabled project has had no logged user activity for this many days, REDCap pauses automatic data fetching for the entire project.
-- If a specific record within an active project has had no data modifications for this many days, REDCap pauses automatic fetching for that individual record.
-
-Automatic fetching resumes when activity is detected.
+Automatic fetching pauses when the project has had no activity for this many days, and resumes when activity is detected. Records whose mapped temporal dates are in the future keep being fetched.
 
 ---
 
@@ -161,7 +158,9 @@ If the source system outputs temporal data timestamps in Greenwich Mean Time (GM
 
 # 4. Web Service Technical Specifications
 
-All three web services use **HTTP(S) POST** requests. The Metadata Web Service and User Access Web Service receive requests as **multipart form data** (`content-type: application/x-www-form-urlencoded`). The Data Web Service receives requests as **JSON-encoded POST** (`content-type: application/json`).
+All three web services use **HTTP(S) POST** requests. The Metadata Web Service and User Access Web Service receive a standard **URL-encoded form POST** (`content-type: application/x-www-form-urlencoded`), not multipart form data. The Data Web Service receives requests as **JSON-encoded POST** (`content-type: application/json`).
+
+> **Version caveat (16.0.x LTS vs 17.x):** On 17.x, REDCap rejects a web service response larger than 64 MB; for the Data Web Service, the record's automatic fetching is paused and a message is written to the cron log. On 16.0.x a slow or oversized response instead runs into the 30-second request timeout and the user sees an error. On either line, keep Data Web Service responses small (return only the requested fields within the requested time window) and check the cron log if a record stops updating.
 
 ### Securing Web Service Communication
 
@@ -177,7 +176,7 @@ Two methods are available for securing DDP web service transactions:
 | Parameter | Type | Description |
 |---|---|---|
 | `user` | string | The REDCap username of the current user. If the cron job is fetching data (no authenticated user), this value will be blank. |
-| `project_id` | string | The unique numeric ID of the REDCap project (the `pid` value in the project URL). |
+| `project_id` | string | The unique numeric ID of the REDCap project (the `pid` value in the project URL). It may arrive as a number rather than a string (for example in the Data Web Service JSON body), so services should accept both. |
 | `redcap_url` | string | The base URL of the REDCap installation (home page URL). |
 
 ---
@@ -186,7 +185,7 @@ Two methods are available for securing DDP web service transactions:
 
 **Purpose:** REDCap calls this service when users are on the DDP field mapping page. The service returns the full list of fields available from the source system so users can select which ones to map to REDCap fields.
 
-**Request method:** POST (multipart form data)
+**Request method:** POST (URL-encoded form)
 **Input:** No input from REDCap beyond the common POST parameters above.
 
 **Return format:** JSON-encoded array of field objects. Each object must have a `field` attribute (required); all others are optional.
@@ -224,9 +223,9 @@ Two methods are available for securing DDP web service transactions:
 | Parameter | Type | Description |
 |---|---|---|
 | `user` | string | REDCap username (blank if cron job) |
-| `project_id` | string | REDCap project ID |
+| `project_id` | string or number | REDCap project ID |
 | `redcap_url` | string | REDCap base URL |
-| `id` | string | The value of the external source system's identifier field for this record (e.g., the MRN value stored in REDCap) |
+| `id` | string | The value of the external source system's identifier field for this record (e.g., the MRN value stored in REDCap). The identifier is sent here only; it is not listed in `fields`. |
 | `fields` | array | List of source fields to retrieve (see below) |
 
 Each object in the `fields` array contains:
@@ -234,8 +233,14 @@ Each object in the `fields` array contains:
 | Attribute | Type | Description |
 |---|---|---|
 | `field` | string | The unique source field name (as defined in the Metadata Web Service) |
-| `timestamp_min` | string | *(Temporal fields only)* Lower bound of the time window: `YYYY-MM-DD HH:MM:SS`. Calculated by REDCap as: associated date field value minus the day offset. |
-| `timestamp_max` | string | *(Temporal fields only)* Upper bound of the time window: `YYYY-MM-DD HH:MM:SS`. Calculated by REDCap as: associated date field value plus the day offset. |
+| `timestamp_min` | string or null | Lower bound of the time window: `YYYY-MM-DD HH:MM:SS`. Always present; `null` for non-temporal fields. |
+| `timestamp_max` | string or null | Upper bound of the time window: `YYYY-MM-DD HH:MM:SS`. Always present; `null` for non-temporal fields. |
+
+Services must accept `null` timestamp values. A temporal source field mapped to several REDCap fields (or several date fields) appears several times in `fields`, once per mapping, each with its own window.
+
+**How the time window is calculated:** each temporal mapping is anchored to a REDCap date or datetime field. The project's day offset (set on the DDP setup page; default 7 days, maximum 365, decimals allowed) and its direction (**±**, **+** or **−**) set the window around that date. With ±, the window runs from the date minus the offset to the date plus the offset; with + it runs forward only, and with − backward only.
+
+> **Version caveat (16.0.x LTS):** The day offset must be greater than zero (minimum 0.01 day). A zero-day offset is allowed on 17.x. If you need an exact-date match on 16.0.x, use a small offset such as 0.01.
 
 **Example request body:**
 ```json
@@ -245,8 +250,8 @@ Each object in the `fields` array contains:
   "redcap_url": "https://your-institution.edu/redcap/",
   "id": "123456",
   "fields": [
-    {"field": "dob"},
-    {"field": "gender"},
+    {"field": "dob", "timestamp_min": null, "timestamp_max": null},
+    {"field": "gender", "timestamp_min": null, "timestamp_max": null},
     {"field": "glucose_wb", "timestamp_min": "2024-06-14 10:51:00", "timestamp_max": "2024-06-16 10:51:00"}
   ]
 }
@@ -277,20 +282,22 @@ Each object in the `fields` array contains:
 
 ### 4.3 User Access Web Service (Optional)
 
-**Purpose:** REDCap calls this service once per project per session to determine whether the current user has authorization to access data from the external source system. If the service returns `"0"` (no access), the user receives an error message when attempting to adjudicate data.
+**Purpose:** REDCap calls this service to determine whether the current user has authorization to access data from the external source system. The result is cached per project per session, so a change on the source side takes effect at the user's next session. If the user does not have access, they receive an error message when attempting to fetch or adjudicate data.
 
-**Request method:** POST (multipart form data)
+**Request method:** POST (URL-encoded form)
 **Input:** The three common POST parameters (`user`, `project_id`, `redcap_url`).
 
-**Return format:** Boolean string — `"1"` if the user has access to the source system, `"0"` if not.
+**Return format:** `1` if the user has access to the source system, `0` if not. Anything other than `1`, including an error or no response, is treated as no access.
+
+> **Version caveat (17.x vs 16.0.x LTS):** On 17.x, REDCap also checks the User Access Web Service when a user saves adjudicated data; on 16.0.x it is checked only when data is fetched. Make sure the service is reachable whenever users adjudicate, not just when records are fetched.
 
 ---
 
 # 5. Testing and Evaluation
 
-REDCap provides a set of **DDP demo files** (available as a ZIP download from the DDP settings page in the Control Center) containing a mock web service implementation for testing and evaluation. This allows administrators to test DDP connectivity and behavior without a live source system connection.
+REDCap provides a set of **DDP demo files** (available as a ZIP download from the DDP settings page in the Control Center) for testing and evaluation. The ZIP contains mock Metadata and Data Web Services, a demo data dictionary, a pre-built field mapping, and setup instructions. There is no mock User Access Web Service; leave that URL blank while testing with the demo files. This allows administrators to test DDP connectivity and behavior without a live source system connection.
 
-Each web service URL field in the Control Center settings also includes a **Test** button that sends a request to the URL and reports whether it is reachable from the REDCap server.
+Each web service URL field in the Control Center settings also includes a **Test** button that sends a request to the URL and reports whether it is reachable from the REDCap server. A successful test does not confirm that the service returns correctly formatted data; test that by mapping fields and fetching a record in a test project.
 
 ---
 
@@ -299,10 +306,12 @@ Each web service URL field in the Control Center settings also includes a **Test
 After system-level DDP configuration is complete:
 
 1. Navigate to the project → **Project Setup** → **Optional Modules and Customizations**.
-2. Enable **Dynamic Data Pull** for the project.
+2. Enable **Dynamic Data Pull** for the project (administrators only).
 3. Grant individual users DDP privileges via the project's **User Rights** page:
-   - **DDP Mapping/Setup** — allows the user to configure field mappings on the DDP setup page
-   - **DDP Adjudication** — allows the user to review and approve incoming data from the source system
+   - **Setup / Mapping** — allows the user to configure field mappings on the DDP setup page
+   - **Adjudicate Data** — allows the user to review and approve incoming data from the source system
+
+REDCap keeps a cache of the data pulled from the source system for each project. A user with the **Project Design** right can clear it with **Purge DDP cache**.
 
 > **Important:** If the User Access Web Service is not configured and the system-level setting allows normal users to grant DDP rights, any project user with User Rights management access could grant themselves or others DDP access. For sensitive source systems, restrict this via the Control Center setting.
 
@@ -316,7 +325,7 @@ After system-level DDP configuration is complete:
 
 **Q: Can DDP be used with FHIR/CDIS?**
 
-**A:** The DDP described here is the "Custom" DDP that uses institution-built web services. REDCap also has a separate FHIR-based clinical data interoperability feature ("Clinical Data Interoperability Services"), configured under a different Control Center section. They are distinct features.
+**A:** The DDP described here is the "Custom" DDP that uses institution-built web services. REDCap also has a separate FHIR-based Clinical Data Pull, part of Clinical Data Interoperability Services. It is configured in the same Control Center section but on its own page. A project uses one or the other, not both.
 
 **Q: What happens if the Data Web Service is temporarily unavailable?**
 

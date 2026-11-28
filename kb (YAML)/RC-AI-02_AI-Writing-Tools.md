@@ -6,15 +6,17 @@ applies_to:
 - All project types
 - requires AI Writing Tools to be enabled by administrator
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — AI Writing
+  Tools behaviour checked against source code; pages not re-captured
 prerequisites:
 - 'RC-AI-01 — REDCap AI Tools: Overview & Security'
-version: '1.0'
-last_updated: '2026'
+version: '1.1'
+last_updated: 2026-11
 related:
 - id: RC-AI-01
   title: 'REDCap AI Tools: Overview & Security'
+- id: RC-CC-26
+  title: 'Control Center: AI Configuration Settings'
 - id: RC-FD-02
   title: Online Designer
 tags:
@@ -32,7 +34,7 @@ synonyms:
 
 # 1. Overview
 
-This article explains how to use REDCap's AI Writing Tools feature. AI Writing Tools allow you to generate, edit, correct, or reformat text in any area of REDCap that uses the rich text editor — for example, field labels in the Online Designer, survey introductory text, or email bodies. The feature is accessed through a purple wizard's wand icon that appears when the rich text editor is active. You select a pre-defined action (such as "Fix Grammar" or "Change Tone"), the AI generates a suggestion, and you decide whether to accept it. This article walks through each action, the interface layout, and important behaviors to know when working with the tool.
+This article explains how to use REDCap's AI Writing Tools feature. AI Writing Tools allow you to generate, edit, correct, or reformat text in most areas of REDCap that use the rich text editor — for example, field labels in the Online Designer, survey instructions, or alert and invitation email bodies. The feature is accessed through a purple wizard's (magic) wand icon that appears when the rich text editor is active. You select a pre-defined action (such as "Fix Grammar" or "Change Tone"), the AI generates a suggestion, and you decide whether to accept it. This article walks through each action, the interface layout, and important behaviors to know when working with the tool.
 
 ---
 
@@ -52,7 +54,7 @@ The upper text area in the AI Writing Tools popup. It is pre-filled with whateve
 
 ## Suggestion from AI Section
 
-The lower section of the AI Writing Tools popup where the AI's generated response appears after you trigger an action. You review the suggestion here before deciding whether to use it.
+The lower section of the AI Writing Tools popup, labelled **Suggestion from AI (Recommended)**, where the AI's generated response appears after you trigger an action. You review the suggestion here before deciding whether to use it.
 
 ## [TEXT] Placeholder
 
@@ -64,12 +66,36 @@ A literal placeholder string you include in a custom prompt to tell the AI to us
 
 ## Where the feature is available
 
-AI Writing Tools are available wherever the rich text editor can be used in REDCap. Common locations include:
+AI Writing Tools appear in the rich text editors that REDCap staff and project builders use. The wand is available in:
 
-- Field labels and field notes in the Online Designer
-- Survey introductory and completion text
-- Email bodies in Alerts & Notifications
-- Project notes and instruction text fields
+- **Online Designer** — field labels (once the rich text editor is enabled for the field) and, in 17.x, matrix section headers
+- **Alerts & Notifications** — the alert message body
+- **Survey Settings** — the rich text survey texts, such as survey instructions and the completion text
+- **Survey invitations** — manual invitation emails and Automated Survey Invitation emails
+- **e-Consent** settings
+- **Project Dashboards**
+- **Reports** — the report description
+- **Descriptive popups**
+- **MyCap** — messages sent to participants
+- **Control Center** pages with custom text that use the rich text editor (administrators only)
+
+Field notes are plain text and do not have the wand.
+
+> **Version caveat (17.0+):** The wand in the matrix section header editor in the Online Designer exists only in 17.x. On 16.0.x LTS, write or edit matrix section headers by hand, or draft the text with the wand in a field label and copy it across.
+
+> **Note:** The wand is never shown to survey participants, including in fields that use the `@RICHTEXT` action tag on a survey. AI Writing Tools are a tool for the people building and running the project, not for respondents.
+
+## Who can use it
+
+There is no dedicated user right for AI Writing Tools. Once the feature is enabled for a project, any user who can reach one of the editors above — for example, a user with Project Design and Setup rights in the Online Designer, or a user with Alerts & Notifications rights in the alert editor — can use the wand there. On Control Center pages, it is available to the administrators who can open those pages.
+
+## How the feature is enabled
+
+AI Writing Tools are off by default. Your REDCap administrators turn them on; see [RC-CC-26 — Control Center: AI Configuration Settings](RC-CC-26_Control-Center-AI-Configuration-Settings.md).
+
+> **Version caveat (16.0.x vs 17.x):** On 16.0.x LTS, Writing Tools is a single system-wide setting on the Control Center's Modules/Services Configuration page: on for every project or off for every project. On 17.x, it is **Feature #1** on the AI configuration assigned to the project, so it can be enabled for some projects and not others, and Writing Tools on Control Center pages follow the configuration set for all non-project pages. If the wand is missing on 17.x, ask your administrators to check which AI configuration your project uses and whether Feature #1 is enabled on it.
+
+> **Institution-specific:** Whether AI Writing Tools are enabled, and for which projects, varies between installations. Check with your REDCap administrators.
 
 ## Enabling the rich text editor (where required)
 
@@ -80,7 +106,12 @@ In some locations — particularly field labels in the Online Designer — the r
 Click the purple wizard's wand icon in the rich text editor toolbar. The AI Writing Tools popup opens with:
 
 - The **Finalized Text** section (top) — contains the current field text, editable
-- The **Suggestion from AI** section (bottom) — where generated responses appear
+- The **Suggestion from AI (Recommended)** section (bottom) — where generated responses appear
+
+When the popup opens, REDCap automatically checks the existing text and shows:
+
+- **A grammar indicator** — whether the text has grammar or spelling issues. If no issues are found, the **Fix Grammar** button is disabled.
+- **An estimated reading grade level** for the current text, which helps you decide whether to use **Reading Level**.
 
 ---
 
@@ -90,19 +121,49 @@ Each action instructs the AI to perform a specific operation on the text in the 
 
 ## Fix Grammar
 
-Checks and corrects grammar and spelling in the Finalized Text. Clicking this button sends the text to the AI and returns a corrected version in the Suggestion from AI box.
+Checks and corrects grammar and spelling in the Finalized Text. Clicking this button sends the text to the AI and returns a corrected version in the Suggestion from AI box. The button is disabled when the automatic check on open found no issues.
+
+**Set Length**, **Change Tone** and **Reading Level** are drop-downs. There is no separate button to click: choosing an option sends the request to the AI immediately.
 
 ## Set Length
 
-Rewrites the Finalized Text to make it shorter or longer. Use the controls to indicate your target length direction before clicking the button.
+Rewrites the Finalized Text to make it shorter or longer. The options are:
+
+- **Reduce by 25%**
+- **Reduce by 50%**
+- **Reduce by 75%**
+- **Reduce to One Paragraph**
+- **Increase by 25%**
+- **Increase by 50%**
+- **Increase by 75%**
 
 ## Change Tone
 
-A dropdown that lets you rewrite the text in a different register. Options include variations such as formal, conversational, professional, and others. Select the desired tone from the dropdown, then trigger the action.
+Rewrites the text in a different register. There are exactly four options:
+
+- **Formal and polite**
+- **Friendly and appreciative**
+- **Encouraging and motivational**
+- **Professional and concise**
+
+For any other tone, use a Custom Prompt (e.g., `Rewrite [TEXT] in a conversational tone.`).
 
 ## Reading Level
 
-Rewrites the text to match a target complexity level, based on the American school grade system. Select the desired grade level and trigger the action to produce a simpler or more advanced version of the text.
+Rewrites the text to match a target complexity level, based on the American school grade system. Compare against the estimated grade level shown when the popup opened. The options are:
+
+- **5th grade - Very easy**
+- **6th grade - Easy**
+- **7th grade - Fairly easy**
+- **8th & 9th grade - Plain English**
+- **10th to 12th grade - Fairly difficult**
+- **College - Difficult**
+- **College graduate - Very difficult**
+- **Professional - Extremely difficult**
+
+## Piping and other bracketed text
+
+If your text contains piping (e.g., `[first_name]`) or other bracketed placeholders, Set Length, Change Tone and Reading Level instruct the AI to keep them unchanged. Fix Grammar and Custom Prompt do not, so the AI may alter, translate or drop them. After any action, check that every piped variable is still present and spelled exactly as before.
 
 ## Custom Prompt
 
@@ -116,7 +177,7 @@ Examples:
 - `Summarize [TEXT] in one sentence.`
 - `Tell me a story based on [TEXT].`
 
-Type your prompt in the "Custom action text" box and click "Generate Response."
+In the **Custom Prompt** area, under "Enter custom action text to generate a response from AI", type your prompt in the box (its hint reads "E.g. Translate [TEXT] to French") and click **Generate Response**.
 
 > **Note:** Custom prompts are not limited to text editing tasks. You can ask the AI to do other things entirely (e.g., "Rank the top 10 TV shows in the US."), though results unrelated to your content will not use `[TEXT]`.
 
@@ -124,11 +185,11 @@ Type your prompt in the "Custom action text" box and click "Generate Response."
 
 # 5. Working with Suggestions
 
-Once the AI generates a response, it appears in the Suggestion from AI section. Three buttons above the suggestion let you act on it:
+Once the AI generates a response, it appears in the Suggestion from AI section. Three buttons let you act on it:
 
-**Use it** — Copies the entire suggestion into the Finalized Text box, replacing its current contents. You can also manually select and copy only part of the suggestion.
+**Use It!** — Copies the entire suggestion into the Finalized Text box, replacing its current contents. You can also manually select and copy only part of the suggestion.
 
-**Copy it** — Copies the full suggestion text to your clipboard so you can paste it elsewhere.
+**Copy** — Copies the full suggestion text to your clipboard so you can paste it elsewhere.
 
 **Clear** — Removes the suggestion from the Suggestion from AI section without affecting the Finalized Text box.
 
@@ -142,7 +203,7 @@ If you are working with a long piece of text, use the full screen button to expa
 
 ## Finalize Text & Close
 
-When you are satisfied with the contents of the Finalized Text box, click "Finalize Text & Close." This copies the text from the Finalized Text box into the rich text editor field in REDCap and closes the popup.
+When you are satisfied with the contents of the Finalized Text box, click **Finalize Text & Close**. A **Preview Text** confirmation shows the text as it will appear; confirm it to copy the text from the Finalized Text box into the rich text editor field in REDCap and close the popup. This is a good moment to check piping and formatting.
 
 > **Important:** Finalizing the text does not save the field in REDCap. After closing the popup, you must save your work using the standard save mechanism for the page you are on (e.g., clicking "Save" in the Online Designer). Failing to save will discard the finalized text.
 
@@ -155,7 +216,22 @@ Closes the AI Writing Tools popup without copying anything into the rich text ed
 # 7. Common Questions
 
 **Where is the purple wizard's wand? I don't see it.**
-The wizard's wand only appears when the rich text editor is active. In some locations (like field labels in the Online Designer), you must manually enable the rich text editor first. If the rich text editor is active and the icon is still missing, AI Writing Tools may not be enabled for your project — contact your REDCap administrative team.
+The wizard's wand only appears when the rich text editor is active. In some locations (like field labels in the Online Designer), you must manually enable the rich text editor first. Field notes never have it, because they are plain text. If the rich text editor is active and the icon is still missing, AI Writing Tools may not be enabled for your project — contact your REDCap administrative team. On 17.x, AI features are enabled per AI configuration, so the wand can work in one project and not another.
+
+**Do I need a special user right to use AI Writing Tools?**
+No. There is no AI-specific user right. If the feature is enabled for the project, anyone who can open an editor that shows the wand can use it.
+
+**Will survey participants see the wand?**
+No. The wand is never shown on surveys, including in `@RICHTEXT` fields.
+
+**Why is the Fix Grammar button greyed out?**
+When the popup opens, REDCap checks the text automatically. If no grammar or spelling issues are found, Fix Grammar is disabled.
+
+**I chose a tone (or length, or reading level) and the AI started straight away. Is that expected?**
+Yes. Set Length, Change Tone and Reading Level are drop-downs that run as soon as you pick an option. If the result is not what you wanted, click **Clear** and choose again, or keep editing the Finalized Text.
+
+**Will the AI break my piping?**
+It can. Set Length, Change Tone and Reading Level tell the AI to keep bracketed placeholders such as `[first_name]` unchanged; Fix Grammar and Custom Prompt do not. Check every piped variable before you finalize.
 
 **Can I use the AI to combine multiple actions in one step?**
 Not with the pre-defined action buttons — each one performs a single operation. Use the Custom Prompt option to combine actions in a single instruction (e.g., "Fix the grammar of [TEXT] and change the tone to formal.").
@@ -164,7 +240,7 @@ Not with the pre-defined action buttons — each one performs a single operation
 The AI will respond to your prompt without considering the text currently in the Finalized Text box. If your goal is to modify your existing text, always include `[TEXT]` in the prompt so the AI knows what to work with.
 
 **Can I partially accept a suggestion?**
-Yes. Instead of clicking "Use it" (which copies the entire suggestion), select only the portion of the suggestion text you want, copy it manually, and paste it into the Finalized Text box.
+Yes. Instead of clicking **Use It!** (which copies the entire suggestion), select only the portion of the suggestion text you want, copy it manually, and paste it into the Finalized Text box.
 
 **Does clicking "Finalize Text & Close" save my work?**
 No. It copies the finalized text into the REDCap field, but you must still save the page using the standard save button. If you close the page or navigate away without saving, the changes will be lost.
@@ -185,13 +261,16 @@ Custom prompts support general AI requests, not just text editing. However, prom
 
 **Omitting [TEXT] in custom prompts.** If your goal is to edit or transform your existing text using a custom prompt, you must include the `[TEXT]` placeholder. Without it, the AI responds to your prompt in isolation and ignores what's in the Finalized Text box.
 
+**Not checking piping after Fix Grammar or a custom prompt.** These two actions do not protect bracketed text, so a piped variable such as `[first_name]` can come back altered, translated or missing. A broken piping reference shows as literal text or blank to the reader. Compare the suggestion against your original before clicking **Use It!**.
+
 **Expecting multi-action execution from a single pre-defined button.** Each pre-defined action (Fix Grammar, Set Length, etc.) performs one operation. To combine operations, use the Custom Prompt option with a single instruction that covers all desired changes.
 
 ---
 
-# 7. Related Articles
+# 9. Related Articles
 
 - [RC-AI-01 — REDCap AI Tools: Overview & Security](RC-AI-01_REDCap-AI-Tools-Overview-and-Security.md)
+- [RC-CC-26 — Control Center: AI Configuration Settings](RC-CC-26_Control-Center-AI-Configuration-Settings.md)
 - [RC-AI-03 — AI Translations](RC-AI-03_AI-Translations.md)
 - [RC-AI-04 — AI Summarization](RC-AI-04_AI-Summarization.md)
 - [RC-FD-02 — Online Designer](RC-FD-02_Online-Designer.md)

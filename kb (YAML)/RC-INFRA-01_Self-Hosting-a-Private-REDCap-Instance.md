@@ -204,7 +204,7 @@ REDCap upgrades leave the previous `redcap_vXX.X.X/` directories in place, and t
 
 # 6. AI Tools via an OpenAI-Compatible Proxy
 
-REDCap's three AI features — Writing Tools, Summarization, and MLM auto-translation — call out to an "AI server" you configure (see [RC-AI-01 — REDCap AI Tools: Overview & Security](RC-AI-01_REDCap-AI-Tools-Overview-and-Security.md)). The configuration lives in **Control Center → Modules/Services → AI Services** and expects an **API Endpoint URL**, **API Key**, and **API Model Name** in OpenAI format.
+REDCap's three AI features — Writing Tools, Summarization, and MLM auto-translation — call out to an "AI server" you configure (see [RC-AI-01 — REDCap AI Tools: Overview & Security](RC-AI-01_REDCap-AI-Tools-Overview-and-Security.md)). The configuration lives in **Control Center → Modules/Services → AI Services** on 16.0.x LTS, and on the **AI Configuration Settings** page in 17.2 and later (see [RC-CC-26 — Control Center: AI Configuration Settings](RC-CC-26_Control-Center-AI-Configuration-Settings.md)). It expects an **API Endpoint URL**, **API Key**, and **API Model Name** in OpenAI format.
 
 You can point this at a hosted OpenAI-compatible service directly, but a common sandbox pattern is to run a small **proxy container** (such as LiteLLM) that exposes the OpenAI format and forwards to whatever provider you actually use — including providers that are *not* natively OpenAI-shaped. The proxy:
 
