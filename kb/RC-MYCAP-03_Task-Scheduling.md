@@ -7,10 +7,10 @@
 | **Domain** | MyCap Mobile App |
 | **Applies To** | Projects with MyCap enabled |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.5.4 (Standard) / v17.3.18 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — MyCap server-side behaviour checked against source code; app behaviour and pages not re-captured |
 | **Prerequisite** | [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)|
-| **Version** | 1.1 |
-| **Last Updated** | 2026-10 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-MYCAP-01 — MyCap: Overview & Enabling](RC-MYCAP-01_MyCap-Overview-and-Enabling.md); [RC-MYCAP-06 — MyCap: Active Tasks & Mobile Toolbox](RC-MYCAP-06_Active-Tasks-and-Mobile-Toolbox.md); [RC-LONG-01 — Longitudinal Project Setup](RC-LONG-01_Longitudinal-Project-Setup.md) |
 | **Synonyms** | how do i set up mycap task scheduling; control when tasks appear in the mycap app; one-time repeating and fixed schedule types; anchor tasks to install date or baseline date; delay onset and end conditions for mycap tasks; schedule tasks in a longitudinal mycap project; why isn't a mycap task showing up on schedule; mycap schedule reference date |
@@ -19,7 +19,7 @@
 
 ## 1. Overview
 
-This article covers how to configure the schedule that controls when MyCap tasks appear in a participant's app. Topics include the four schedule types (One-time, Infinite, Repeating, Fixed), delay onset, end conditions, how Active Tasks and Mobile Toolbox tasks are scheduled, and the additional considerations for scheduling in longitudinal projects. Schedule configuration is done in the MyCap section of the left-hand menu after instruments have been enabled.
+This article covers how to configure the schedule that controls when MyCap tasks appear in a participant's app. Topics include the four schedule types (One Time, Infinite, Repeating, Fixed), delay, end conditions, retroactive completion, how Active Tasks and Mobile Toolbox tasks are scheduled, and the additional considerations for scheduling in longitudinal projects. The schedule is set on each task's MyCap task settings page, which you open from the **Online Designer** (see Section 8).
 
 ---
 
@@ -27,35 +27,39 @@ This article covers how to configure the schedule that controls when MyCap tasks
 
 **Schedule Reference Date**
 
-The anchor date used to calculate when tasks appear. By default, this is the participant's **install date** (when they first joined the project in the app). If the project uses a baseline date, tasks can be scheduled relative to that date instead. See [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) — Designing Instruments for MyCap for baseline date configuration.
+The anchor date used to calculate when tasks appear. By default, this is the participant's **install date** (when they first joined the project in the app). If the project uses a baseline date, each task can be scheduled relative to that date instead. See [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) for baseline date configuration.
 
 **Install Date**
 
-The date and time a participant first joins the MyCap project on their device. This is the default scheduling reference if no baseline date is configured.
+The date and time a participant first joins the MyCap project on their device. MyCap records it automatically and it cannot be overwritten. It is the default scheduling reference.
 
 **Baseline Date**
 
-An optional study-defined reference date (e.g., surgery date, enrollment date). When configured, tasks can be anchored to this date rather than the install date. See [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) for setup.
+An optional study-defined reference date (e.g., surgery date, enrollment date). When the baseline date is turned on for the project, tasks can be anchored to this date rather than the install date. In multi-arm projects the baseline date is configured per arm, so the **Baseline Date** option only appears for an event whose arm has a baseline date set up. See [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) for setup.
 
-**Delay Onset**
+**Delay (Number of days to delay)**
 
-The number of days after the schedule reference date before the task first becomes available. A delay of 0 means the task appears immediately on join.
+The number of whole days (0 or more) after the schedule reference date before the task first becomes available. A delay of 0 means the task is available from the reference date itself.
 
 **End Condition**
 
-A rule that determines when a repeating task stops appearing. Options include: after a set number of occurrences, after a set number of days, or never (the task repeats indefinitely).
+A rule that determines when a task stops appearing. A task either ends **Never** or **When any of the below conditions are TRUE**: after it has been completed N times, after N days, or at an exact date. The conditions can be combined; the task ends as soon as any one of them is met.
+
+**Retroactive Completion**
+
+The **Allow retroactive completion?** setting lets a participant complete task occurrences that were scheduled for a previous date. It is **off by default**, and it is not available for One Time or Infinite schedules.
 
 **Task Notification**
 
-A push notification sent to the participant's device when a new task becomes available. Notifications are sent at 8:00 AM local device time by default. The notification time can be changed in App Settings (see [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md)).
+A push notification sent to the participant's device on days a task is due. MyCap sends one "task due" notification per day at the project's notification time (8:00 AM local device time by default), not one notification per task. The notification time is set on the MyCap **App Settings** page in 17.6 (called **Notification Settings** in REDCap 16 LTS and 17.3 LTS); see [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md).
 
 **Overdue Task**
 
-A task whose scheduled window has closed without being completed. Overdue tasks remain visible in the participant's app (marked as overdue) and can still be submitted unless an end condition has been reached.
+A task occurrence whose scheduled date has passed without being completed. Whether the participant can still submit it depends on the task's **Allow retroactive completion?** setting (Section 6). With the setting off (the default), past occurrences cannot be completed.
 
 **Active Task**
 
-A sensor-based assessment built into MyCap (e.g., Tapping Speed, Tone Audiometry). Active Tasks are scheduled using the same schedule types as instrument-based tasks but are set up differently. See [RC-MYCAP-06 — MyCap: Active Tasks & Mobile Toolbox](RC-MYCAP-06_Active-Tasks-and-Mobile-Toolbox.md) — Active Tasks & Mobile Toolbox.
+A sensor-based assessment built into MyCap (e.g., Tapping Speed, Tone Audiometry). Active Tasks use the same schedule types and the same task settings page as instrument-based tasks. See [RC-MYCAP-06 — MyCap: Active Tasks & Mobile Toolbox](RC-MYCAP-06_Active-Tasks-and-Mobile-Toolbox.md).
 
 **Mobile Toolbox (MTB)**
 
@@ -65,193 +69,226 @@ Cognitive assessment tasks provided by the NIH Toolbox, available in MyCap as of
 
 ## 3. Schedule Types
 
-All MyCap tasks use one of four schedule types. Schedule type is set per instrument (or per event in longitudinal projects).
+Every MyCap task uses one of four schedule types, chosen under **Schedule it how many times?** on the task settings page. The schedule is set per task (and per event in longitudinal projects). A newly created task defaults to **Infinite** with an end condition of **Never**, so check the schedule before you publish.
 
-### 3.1 One-Time
+| Schedule type | Delay | End conditions | Retroactive completion |
+|---|---|---|---|
+| One Time | Yes | Yes in 17.6 (see caveat in Section 5) | No |
+| Infinite | Yes | Yes | No |
+| Repeating | Yes | Yes | Yes |
+| Fixed | No: hidden in 17.6 (see caveat in Section 4); days are counted from the reference date | No | Yes |
 
-The task appears once at a specified number of days after the schedule reference date. The participant completes it once and it is done.
+### 3.1 One Time
 
-| Setting | Description |
-|---|---|
-| Delay onset (days) | Number of days after the reference date before the task appears (0 = day of join or baseline) |
+The task appears once, on the reference date plus the delay. The participant completes it once and it is done.
 
 **Use when:** Baseline assessments, enrollment surveys, single-timepoint measures.
 
 ### 3.2 Infinite
 
-The task is always available. It does not expire and has no schedule — participants can complete it at any time and it reappears immediately after each submission.
+The task is always available once its delay has passed. Participants can complete it at any time, as often as they like. Infinite tasks still have a **Number of days to delay** and end conditions, so you can, for example, open an as-needed diary on day 7 and close it after 90 days or on a set date.
 
-| Setting | Description |
-|---|---|
-| No additional settings | Task is always visible |
-
-**Use when:** Daily diaries where participants self-initiate, PRN (as-needed) symptom capture, or testing (set to Infinite during development to test without waiting for scheduled windows).
+**Use when:** Diaries where participants self-initiate, PRN (as-needed) symptom capture, or testing (set to Infinite during development to test without waiting for scheduled windows).
 
 ### 3.3 Repeating
 
-The task appears on a regular cadence. Three sub-types are available:
+The task appears on a regular cadence. Under **Repeats**, choose one of three frequencies:
 
-**Daily** — repeats every N days after the previous occurrence.
-
-**Weekly** — repeats on a specified day of the week, every N weeks.
-
-**Monthly** — repeats on a specified day of the month, every N months.
-
-| Setting | Description |
+| Frequency | What you set |
 |---|---|
-| Delay onset (days) | Days after the reference date before the first occurrence |
-| Frequency | Daily / Weekly (with day of week) / Monthly (with day of month) |
-| Interval | Every N days / weeks / months |
-| End condition | Never, After N occurrences, After N days |
+| **Daily** | Nothing further: the task repeats every day. There is no "every N days" interval. |
+| **Weekly** | One or more days of the week (checkboxes), every 1–24 weeks. |
+| **Monthly** | One or more days of the month (1–31), every 1–12 months. |
+
+Repeating tasks also take a delay and end conditions.
 
 **Use when:** Weekly questionnaires, monthly assessments, daily symptom tracking.
 
+> **Tip:** For a task every N days (e.g., every third day), use a **Fixed** schedule listing the day numbers, since Daily has no interval.
+
 ### 3.4 Fixed
 
-The task appears on a specific list of dates, independent of the participant's schedule reference date. All participants see the task on the same calendar dates.
+The task appears on a list of **day numbers**, entered as a comma-separated list under **On Day(s):** (for example `1,7,14,28`). The days are counted from the task's reference date (install date or baseline date), so each participant gets the task on their own timeline. Fixed is not a list of calendar dates.
 
-| Setting | Description |
-|---|---|
-| Date list | One or more specific calendar dates when the task appears |
-
-**Use when:** Study visits aligned to the calendar (e.g., flu season surveys, holiday-specific timing), population-wide synchronized data collection windows.
+**Use when:** Irregular protocol timepoints, such as days 1, 7, 30 and 90 after enrollment or surgery.
 
 ---
 
-## 4. Delay Onset
+## 4. Delay
 
-Delay onset is available for One-Time and Repeating schedule types. It defines the number of days that must pass after the schedule reference date before the task first appears.
+The **Number of days to delay** sets how many whole days must pass after the schedule reference date before the task first appears. It applies to One Time, Infinite and Repeating schedules.
 
-- Delay of **0**: task appears immediately when the participant joins (or on the baseline date).
-- Delay of **7**: task appears 7 days after the reference date.
-- Delay can be set to any whole number of days.
+- Delay of **0**: the task is available from the reference date (the day the participant joins, or the baseline date).
+- Delay of **7**: the task appears 7 days after the reference date.
+- Delay can be any whole number of days, 0 or more.
 
-For Infinite tasks, delay onset is not applicable — the task is always available.
+In longitudinal projects, the delay is **pre-filled with the event's Day Offset** when you first set up the task for that event (Section 9).
 
-For Fixed tasks, delay onset does not apply either, and from 17.5.3 the **Number of days to delay** input is hidden on the Task Setup page for Fixed schedules.
+For Fixed tasks, the day numbers already define the timing, so delay does not apply. From 17.5.3 the **Number of days to delay** input is hidden on the task settings page for Fixed schedules.
 
-> **Version caveat (below 17.5.3 Standard, and the 17.3.x LTS line):** The **Number of days to delay** input is still shown for Fixed schedules, and a value entered there **overrides** the fixed dates. Leave it at 0 on Fixed tasks.
+> **Version caveat (below 17.5.3 Standard, including REDCap 16 LTS and 17.3 LTS):** The **Number of days to delay** input is still shown for Fixed schedules, and a value entered there **overrides** the listed days. Leave it at 0 on Fixed tasks.
 
 ---
 
 ## 5. End Conditions
 
-For Repeating schedules, you must specify when the task stops recurring:
+Under **End this task**, choose one of:
+
+- **Never**: the task keeps appearing for as long as the participant is in the project.
+- **When any of the below conditions are TRUE:** tick one or more of the conditions below. The task ends as soon as any ticked condition is met.
 
 | End condition | Description |
 |---|---|
-| Never | Task repeats indefinitely |
-| After N occurrences | Task stops after the participant has been presented the task N times (regardless of whether it was completed) |
-| After N days | Task stops after N days from the first occurrence |
+| After it has been completed N times | The task stops once the participant has **completed** it N times. |
+| After N days | The task stops after N days from the first occurrence. |
+| At exact date | The task stops on a specific calendar date. Useful for a study-wide end date. |
+
+End conditions apply to One Time, Infinite and Repeating schedules. Fixed schedules end after the last listed day.
+
+> **Version caveat (REDCap 16 LTS and 17.3 LTS):** End conditions are hidden for **One Time** schedules. Present in 17.6, they are shown for One Time too, with the "completed N times" option greyed out (a one-time task ends when completed anyway). On the LTS lines, use the delay alone for One Time tasks; if you need a one-time task to close on a date, upgrade or use a Repeating schedule with an end condition.
 
 ---
 
-## 6. Task Notifications
+## 6. Retroactive Completion and Other Task Options
 
-When a new task instance becomes available (i.e., the schedule window opens), MyCap sends a push notification to the participant's device.
+The task settings page has a few optional settings above the schedule that affect how scheduled occurrences behave in the app.
 
-- Notifications are sent at **8:00 AM local device time** by default.
-- The notification time can be changed in App Settings (see [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md)
+**Allow retroactive completion?** — "Allow participant to complete tasks that were scheduled for a previous date." Off by default. Without it, a participant who misses a scheduled occurrence cannot go back and complete it. The setting is greyed out for One Time and Infinite schedules, so it applies to Repeating and Fixed tasks.
+
+When retroactive completion is on, you can also limit how long a missed occurrence stays completable: **A task can be completed up to N days past the scheduled date.** Leave it blank for no limit.
+
+> **Version caveat (REDCap 16 LTS):** The "up to N days past the scheduled date" limit is not available; retroactive completion, when on, has no time limit. It is present in 17.3 LTS and 17.6. On 16 LTS, if late entries should be refused after a window, review submission dates in your data instead.
+
+**Allow save and complete later?** — Lets participants leave a task and come back to finish it. Recommended for lengthy instruments.
+
+The same page also offers optional **instruction** and **completion** steps (screens shown before and after the task).
+
+---
+
+## 7. Task Notifications
+
+On a day a task is due, MyCap sends a push notification to the participant's device.
+
+- MyCap sends **one** "task due" notification per day at the notification time, however many tasks are due that day.
+- The notification time is **8:00 AM local device time** by default and applies to the whole project. Change it under **MyCap App Settings**: on the **Additional settings** tab in 17.6, or the **Notification Settings** tab in REDCap 16 LTS and 17.3 LTS (see [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md)).
 - Notifications are not sent retroactively if the participant has not opened the app — the task will appear the next time they open the app, but no additional notification is sent for overdue tasks.
 - MLM (Multi-Language Management) does not affect notification content independently — notification text is not translated separately.
 
 ---
 
-## 7. Setting Up the Schedule (Traditional / Classic Projects)
+## 8. Setting Up the Schedule
 
-For standard (non-longitudinal) projects:
+MyCap has no separate "Schedule Tasks" page. Each task's schedule lives on its task settings page, which you open from the Online Designer.
 
-1. In the MyCap section of the left menu, go to **Schedule Tasks**.
-2. For each enabled instrument, click the **Set schedule** button.
-3. Select a **Schedule Type**.
-4. Configure the schedule-specific settings (delay, frequency, end condition).
-5. Optionally set whether to schedule relative to the **install date** or **baseline date** (if baseline date is configured on the project).
-6. Click **Save**.
-7. After all schedules are set, **Publish** the project (see [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)
+1. Go to **Project Setup → Online Designer**.
+2. In the **Enabled as MyCap task** column, click the button next to the instrument (to create the task, or to open the settings of an existing task).
+3. Set the optional settings if needed (Section 6).
+4. Under **Schedule it how many times?**, select a schedule type and fill in its settings (delay, frequency, day numbers, end condition).
+5. If the project uses a baseline date, choose whether the schedule is relative to **Install Date** or **Baseline Date**.
+6. Save the task settings.
+7. When all schedules are set, click **Publish new MyCap version** (see [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)).
+
+> **Note:** Creating a MyCap task makes the instrument a **repeating instrument** (each completed occurrence is saved as a new instance). In longitudinal projects this is set per event; if the event was a repeating event, REDCap changes it to non-repeating.
+
+> **Note:** If the project has the baseline date turned on but the baseline date is not entered in REDCap for a participant, the app asks the participant for the baseline date (as a first task) before baseline-relative tasks can be scheduled.
 
 ---
 
-## 8. Scheduling in Longitudinal Projects
+## 9. Scheduling in Longitudinal Projects
 
-### 8.1 Prerequisites
+### 9.1 Prerequisites
 
-In longitudinal projects, an instrument must be designated to at least one arm and event on the instrument–event mapping page before it can be enabled for MyCap and given a schedule. Enabling for MyCap and scheduling are per-event, not per-instrument globally.
+In longitudinal projects, an instrument must be designated to at least one arm and event on the instrument–event mapping page before it can be enabled for MyCap and given a schedule. Enabling for MyCap and scheduling are per event, not per instrument globally.
 
-> **Note:** The **Days Offset** setting in REDCap's longitudinal event configuration does **not** affect MyCap scheduling. MyCap schedules are entirely independent of event day offsets.
+> **Note:** The **Day Offset** of a longitudinal event is used only as a starting value. When you first set up a task for an event, its **Number of days to delay** is pre-filled with that event's Day Offset. After that the two are independent: changing the event's Day Offset later does not change the MyCap schedule, and you can edit the delay to any value.
 
-### 8.2 Schedule Setup for Longitudinal Projects
+### 9.2 Schedule Setup for Longitudinal Projects
 
-1. In the MyCap section of the left menu, go to **Schedule Tasks**.
-2. The schedule table shows rows for each instrument–event combination.
-3. Set the schedule for each instrument in each event independently.
-4. Use the **Copy below settings to** dropdown to copy a schedule configuration to other events, reducing repetitive data entry.
-5. After configuring all schedules, **Publish** the project.
+1. Open the task settings from the **Enabled as MyCap task** column in the Online Designer (Section 8).
+2. The page shows a schedule section for each event the instrument is designated to.
+3. Set the schedule for each event independently. Check the pre-filled delay in each event.
+4. Use **Copy below settings To:** to copy one event's configuration to other events, reducing repetitive data entry.
+5. Save, then **Publish new MyCap version**.
 
-### 8.3 Active Tasks and Longitudinal Projects
+### 9.3 Active Tasks and Longitudinal Projects
 
 Active Tasks (sensor-based assessments) must be designated to events on the instrument–event mapping page **before** being set up as MyCap Active Tasks. The Active Task setup step comes after event designation, not before.
 
 ---
 
-## 9. Active Tasks and Mobile Toolbox Scheduling
+## 10. Active Tasks and Mobile Toolbox Scheduling
 
-Active Tasks (motor, cognition, speech, hearing assessments) and Mobile Toolbox (MTB) tasks are scheduled using the same four schedule types as instrument-based tasks. The schedule setup for Active Tasks is found in the **Active Tasks** tab within MyCap, not in the instrument schedule table.
+Active Tasks (motor, cognition, speech, hearing assessments) and Mobile Toolbox (MTB) tasks are scheduled using the same four schedule types as instrument-based tasks. After an Active Task is created, its schedule is set on the same task settings page as any other MyCap task, opened from the Online Designer.
 
-For full details on Active Task types and configuration, see [RC-MYCAP-06 — MyCap: Active Tasks & Mobile Toolbox](RC-MYCAP-06_Active-Tasks-and-Mobile-Toolbox.md) — Active Tasks & Mobile Toolbox.
+For full details on Active Task types and configuration, see [RC-MYCAP-06 — MyCap: Active Tasks & Mobile Toolbox](RC-MYCAP-06_Active-Tasks-and-Mobile-Toolbox.md).
 
-For MTB tasks, REDCap v14.3.8 or later is required. MTB tasks appear in the same Active Tasks scheduling interface.
+For MTB tasks, REDCap v14.3.8 or later is required.
 
 ---
 
-## 10. Common Questions
+## 11. Common Questions
 
 **Q: What is the difference between install date and baseline date for scheduling?**
 
-**A:** Install date is when the participant first joins the project in the app — it is automatically recorded. Baseline date is a study-defined date you configure (e.g., surgery date, enrollment date) that may be different from when the participant downloads the app. Using baseline date allows tasks to be anchored to a clinically meaningful event. If no baseline date is configured, all schedules default to the install date.
+**A:** Install date is when the participant first joins the project in the app — it is automatically recorded. Baseline date is a study-defined date you configure (e.g., surgery date, enrollment date) that may be different from when the participant downloads the app. Using baseline date allows tasks to be anchored to a clinically meaningful event. Each task is scheduled relative to the install date unless you choose **Baseline Date** for it.
 
 **Q: A participant joined late. Will they get all the tasks they missed?**
 
-**A:** Tasks that were scheduled before a participant joins will appear as overdue (if the schedule type and end condition would have generated them). Overdue tasks remain available for the participant to complete. Fixed schedule tasks that occurred before a participant joined will appear as overdue.
+**A:** Only if the task allows it. Occurrences scheduled before the participant joined (for example, with a baseline date in the past) count as past occurrences. With **Allow retroactive completion?** off (the default), the participant cannot complete them. With it on, they can complete them as overdue tasks, within the "up to N days" limit if you set one. One Time and Infinite tasks do not use this setting.
+
+**Q: Can I schedule a task every 3 days?**
+
+**A:** Not with a Repeating schedule: **Daily** repeats every day and has no interval. Use a **Fixed** schedule and list the day numbers (e.g., `3,6,9,12`).
 
 **Q: Can I change a task's schedule after participants have already joined?**
 
-**A:** Yes. Update the schedule in REDCap, then publish the updated configuration. The new schedule takes effect on participants' devices on their next sync. Tasks already completed are not affected.
+**A:** Yes, but do it carefully. Update the schedule, then publish a new MyCap version; participants get it on their next sync. REDCap warns that existing participants' schedules are updated and tasks they already completed may become available again — test in development first.
 
 **Q: What does "Infinite" schedule mean — does the task never end?**
 
-**A:** Yes, an Infinite schedule means the task is always visible and reappears after each submission with no end date. Use Infinite for tasks participants can complete anytime (e.g., daily symptom diary, as-needed entries). Infinite is also useful during testing because you do not need to wait for scheduled windows.
+**A:** An Infinite task is always available, and participants can complete it as often as they like. It does not have to run forever: Infinite tasks have a delay and end conditions (after N completions, after N days, or at an exact date). Infinite is also useful during testing because you do not need to wait for scheduled windows.
 
-**Q: Does the Days Offset in the longitudinal event setup affect when MyCap tasks appear?**
+**Q: Does the Day Offset in the longitudinal event setup affect when MyCap tasks appear?**
 
-**A:** No. The Days Offset for REDCap longitudinal events is used for the browser-based record home page view and does not affect MyCap scheduling at all. MyCap uses its own schedule settings per event.
+**A:** Only at setup. When you first set up a task for an event, its delay is pre-filled with the event's Day Offset. After that the MyCap schedule is independent: what counts is the delay saved in the task settings, not the event's Day Offset.
 
 **Q: Can I have different schedules for the same instrument in different events (longitudinal)?**
 
-**A:** Yes. Each instrument–event combination has its own independent schedule in longitudinal projects. The **Copy below settings to** dropdown makes it easy to replicate a schedule across events.
+**A:** Yes. Each instrument–event combination has its own independent schedule in longitudinal projects. **Copy below settings To:** makes it easy to replicate a schedule across events.
 
 **Q: Can an overdue task still be completed?**
 
-**A:** Yes. Overdue tasks remain in the participant's app and can be submitted unless the schedule's end condition has been reached (e.g., after N occurrences). The submission is accepted and recorded in REDCap with the actual submission date.
+**A:** Only if **Allow retroactive completion?** is turned on for that task (it is off by default), and only within the "up to N days past the scheduled date" limit if one is set. The submission is recorded in REDCap with the actual submission date.
+
+**Q: Can I end a task on a fixed calendar date for everyone?**
+
+**A:** Yes. Under **End this task**, choose **When any of the below conditions are TRUE:** and tick **At exact date**. You can combine it with the other conditions.
 
 ---
 
-## 11. Common Mistakes & Gotchas
+## 12. Common Mistakes & Gotchas
 
-**Assuming REDCap longitudinal event day offsets control MyCap scheduling.** Day offsets for REDCap events have no effect on MyCap. Participants' task timing is controlled entirely by the MyCap schedule settings. If tasks appear at unexpected times, check the MyCap schedule — not the event configuration.
+**Assuming the event Day Offset keeps MyCap timing in sync.** The event's Day Offset only pre-fills the delay when a task is first set up for that event. If you change the Day Offset afterwards, or the pre-filled value was not what you wanted, the MyCap schedule does not follow. If tasks appear at unexpected times, check the delay in the task settings for each event.
 
-**Forgetting to publish after changing schedules.** Schedule changes are not visible to participants until the project is published. Participants will continue to see the old schedule until a publish is performed.
+**Expecting Fixed to mean calendar dates.** Fixed schedules take day numbers counted from each participant's install or baseline date. For a calendar cutoff shared by all participants, use the **At exact date** end condition.
 
-**Setting Active Tasks up before designating them to events (longitudinal).** Active Tasks must be designated to events on the instrument–event mapping page before you can configure them in the MyCap Active Tasks setup. Attempting to set up an Active Task before event designation will result in it not appearing in the scheduling interface.
+**Expecting missed tasks to be completable.** **Allow retroactive completion?** is off by default. If participants should be able to catch up on missed Repeating or Fixed occurrences, turn it on (and set the "up to N days" limit if late data should be refused after a window).
 
-**Using Fixed schedule when participant-relative timing is needed.** Fixed schedules are based on calendar dates, not individual participant timelines. All participants see Fixed schedule tasks on the same dates, regardless of when they joined. Use One-Time or Repeating schedules for participant-relative timing.
+**Leaving a new task on the default schedule.** A newly created task defaults to Infinite with no end. Set the intended schedule before you publish.
 
-**Editing schedules of active tasks in production.** Changing the schedule of a task participants are already using can make **completed tasks reappear** in their app, and schedule changes cannot be previewed on a device before they are published. From 17.4.3 and 17.5.3, REDCap warns about both when you edit a schedule in a production project. Test the change in a development copy first — see [RC-MYCAP-08 — Testing MyCap](RC-MYCAP-08_Testing-MyCap.md).
+**Forgetting to publish after changing schedules.** Schedule changes are not visible to participants until a new MyCap version is published. Participants will continue to see the old schedule until then.
 
-**Not setting an end condition on Repeating tasks when appropriate.** Without an end condition, a Repeating task runs indefinitely. If the study has a defined endpoint, set an end condition to prevent tasks from appearing after study completion.
+**Setting Active Tasks up before designating them to events (longitudinal).** Active Tasks must be designated to events on the instrument–event mapping page before you can configure them as MyCap tasks. Attempting to set up an Active Task before event designation will result in it not appearing for scheduling.
+
+**Editing schedules of active tasks in production.** REDCap warns that existing participants' schedules are updated and tasks they already completed may become available again, and that edits in production cannot be previewed on a device before they are released. Test the change in development first — see [RC-MYCAP-08 — Testing MyCap](RC-MYCAP-08_Testing-MyCap.md).
+
+> **Version caveat (REDCap 16 LTS and 17.3 LTS):** The production warning on the task settings page is not shown (it is present in 17.6, added in the 17.4.3 and 17.5.3 Standard releases). The risk is the same: on the LTS lines, test schedule changes in a development copy before editing a production project.
+
+**Not setting an end condition when appropriate.** Without an end condition, a Repeating or Infinite task runs indefinitely. If the study has a defined endpoint, set an end condition (after N days, after N completions, or at an exact date) so tasks stop appearing after study completion.
 
 ---
 
-## 12. Related Articles
+## 13. Related Articles
 
 - [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) (baseline date setup, publishing)
 - [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md) (notification time settings)

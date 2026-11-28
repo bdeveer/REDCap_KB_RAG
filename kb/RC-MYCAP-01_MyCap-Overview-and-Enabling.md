@@ -7,10 +7,10 @@
 | **Domain** | MyCap Mobile App |
 | **Applies To** | All project types; MyCap module must be enabled at the institutional level |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — MyCap server-side behaviour checked against source code; app behaviour and pages not re-captured |
 | **Prerequisite** | None |
-| **Version** | 1.1 |
-| **Last Updated** | 2026-08 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md); [RC-MYCAP-03 — MyCap: Task Scheduling](RC-MYCAP-03_Task-Scheduling.md); [RC-MYCAP-04 — MyCap: Participant Onboarding](RC-MYCAP-04_Participant-Onboarding.md); [RC-MOB-01 — REDCap Mobile App](RC-MOB-01_REDCap-Mobile-App.md); [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md); [RC-NAV-UI-02 — Project Menu Reference](RC-NAV-UI-02_Project-Menu-Reference.md) |
 | **Synonyms** | what is mycap and when should i use it; how do i enable mycap on my project; participant-facing mobile app for redcap; difference between mycap and the redcap mobile app; mycap vs mycap classic legacy app; let participants complete surveys on their own phone; turn on the mycap module; mycap security and offline data sync |
@@ -154,22 +154,40 @@ The MyCap app pulls a **configuration JSON** from REDCap when refreshing project
 
 MyCap must first be enabled at the institutional (server) level by a REDCap administrator in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). If you do not see the MyCap option in your project, contact your REDCap administrator.
 
-Administrators have an additional sub-setting that controls whether project users can enable MyCap themselves, or whether an administrator must do so per project.
+Administrators have an additional sub-setting that controls whether project users can enable MyCap themselves, or whether an administrator must do so per project. When this sub-setting is set to administrators only, a user who clicks **Enable** sends a request to the administrators instead of enabling MyCap directly.
 
 > **Institution-specific:** Whether MyCap is available by default or requires an administrator request varies by installation. Contact your REDCap administrator to confirm availability.
 
 ### 6.2 Enabling MyCap in Your Project
 
 1. From the project's left-hand menu, go to **Project Setup**.
-2. In the **Enable optional modules and customizations** section, check **Enable MyCap for this project**.
-3. Click **Save**.
+2. In the **Main project settings** section, find **Use the MyCap participant-facing mobile app?**
+3. Click **Enable** next to it. The change takes effect immediately; there is no separate Save step. If your institution requires an administrator to enable MyCap, the click sends a request to your REDCap administrator instead, and MyCap turns on once they approve it.
 
-Once enabled, a **MyCap** section appears in the left-hand menu with subsections for enabling instruments, scheduling tasks, App Settings, and Participant Management.
+If the project is in Production, it must be in Draft Mode before MyCap can be enabled.
+
+Once enabled, MyCap is spread across the existing project pages rather than collected in one menu section:
+
+| Where | What you do there |
+|---|---|
+| **MyCap Participant Management** link, in the **Data Collection** section of the left-hand menu | View and manage participants. The link is shown only to users with the MyCap Participants user right. |
+| **Online Designer**, MyCap column next to each instrument | Enable an instrument as a MyCap task and set its schedule |
+| **MyCap App Settings** buttons on Project Setup and in the Online Designer | Configure project-wide app settings such as About pages, contacts and links |
 
 ### 6.3 Prerequisites Before Enabling
 
 - Instruments (forms) should be designed before enabling them for MyCap. See [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)
 - At least one record must exist in REDCap before a participant can join via the app. Participants cannot create their own records.
+
+### 6.4 What Enabling and Disabling Change
+
+Enabling MyCap makes several changes to the project at once:
+
+- **Hidden fields are added to the first instrument** to hold the app install date, the install date in UTC, the device timezone and the participant code. Leave them in place; the app writes to them.
+- **Existing records become MyCap participants.** The first time MyCap is enabled, every record already in the project is registered as a participant.
+- **User rights change for the enabling user.** The user who enables MyCap (or, when an administrator approves a request, the user who made the request) is given Project Design and MyCap Participants rights. If that user was in a user role, they are taken out of the role and keep the same rights as individual rights. Check **User Rights** afterwards and put the user back in their role if your project manages rights through roles.
+
+Disabling MyCap keeps the added fields and all collected data, but participants' apps can no longer sync with the project. The same applies when a project is deleted or marked Completed. If MyCap can only be enabled by administrators at your institution, a copy of the project made by a non-administrator has MyCap turned off.
 
 ---
 
@@ -179,12 +197,13 @@ The following REDCap features are not supported within MyCap tasks (instrument-b
 
 | Unsupported feature | Notes |
 |---|---|
-| REDCap piping | Field values cannot be piped into MyCap instruments |
+| REDCap piping (field values and smart variables) | Depends on version; see the caveat below the table |
 | Most REDCap action tags | `@HIDDEN` is honored; MyCap has its own mobile-specific action tags (see [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)) |
 | Calculated fields | Use Survey Links as a workaround to display calculated results (see [RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links](RC-MYCAP-07_Advanced-Features-FDL-MLM-Survey-Links.md)) |
-| Cross-instrument branching logic | Branching logic within a single instrument is supported; logic that references fields on other instruments is not |
+| Cross-instrument and complex branching logic | Keep branching logic within a single instrument and simple. REDCap's help text says only simple, single-statement logic works in the app, and an instrument shown in the **Form** (one-screen) display format supports no branching at all |
 | Per-participant push notification time | Notification delivery time is configurable project-wide in App Settings (default: 8:00 AM local device time). Individual participants cannot set their own preferred notification time — the project-wide setting applies to all. |
-| Smart variables (REDCap piping) | Not rendered in MyCap instruments |
+
+> **Version caveat (REDCap 16 LTS and 17.3 LTS / present in 17.6):** On REDCap 16 LTS and 17.3 LTS, the only piping MyCap supports is a survey link piped into a field label; other piped values are not filled in. Piping is present in 17.6: REDCap fills in piped values in field labels, field notes, section headers, choice labels, instruction and completion steps, About pages, contacts, links and baseline questions when the app downloads the project settings. Those values reflect the last sync, so a value changed in REDCap after the participant's last sync shows the old value until the app syncs again. REDCap's in-app help still says piping is not supported. Check your version before relying on piping, and test it on a device (see [RC-MYCAP-08 — MyCap: Testing](RC-MYCAP-08_Testing-MyCap.md)).
 
 REDCap Multi-Language Management (MLM) is supported in MyCap. See [RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links](RC-MYCAP-07_Advanced-Features-FDL-MLM-Survey-Links.md) — Advanced Features for setup details.
 
@@ -230,9 +249,11 @@ REDCap Multi-Language Management (MLM) is supported in MyCap. See [RC-MYCAP-07 �
 
 **Directing participants to MyCap Classic.** MyCap Classic (black logo) was retired in August 2024. If participants download the classic app, they will not receive updates, and some features will not work. Always instruct participants to search for and install the current MyCap app (purple logo).
 
-**Expecting REDCap piping to work inside MyCap tasks.** Piping syntax in field labels, notes, or validation text is not rendered in MyCap — it displays as raw bracket syntax (e.g., `[first_name]`). Remove piping from instruments intended for MyCap, or use a Survey Link ([RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links](RC-MYCAP-07_Advanced-Features-FDL-MLM-Survey-Links.md)) to display personalized content.
+**Expecting REDCap piping to work inside MyCap tasks on older versions.** On REDCap 16 LTS and 17.3 LTS, piping other than a survey link in a field label is not filled in by MyCap. Remove piping from instruments intended for MyCap on those versions, or use a Survey Link ([RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links](RC-MYCAP-07_Advanced-Features-FDL-MLM-Survey-Links.md)) to display personalized content. Piping is present in 17.6, but the values are filled in when the app syncs, so they can be out of date until the next sync.
 
-**Enabling MyCap before designing instruments.** Instruments that were not designed with MyCap in mind (relying on piping, calculated fields, or unsupported action tags) will behave unexpectedly in the app. Review field compatibility ([RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)) before enabling instruments.
+**Not checking User Rights after enabling MyCap.** Enabling MyCap gives the enabling user (or the user whose request an administrator approves) Project Design and MyCap Participants rights. If that user was in a user role, they are taken out of the role and keep the same rights as individual rights. Open **User Rights** afterwards and reassign the role if needed.
+
+**Enabling MyCap before designing instruments.** Instruments that were not designed with MyCap in mind (relying on piping on older versions, calculated fields, or unsupported action tags) will behave unexpectedly in the app. Review field compatibility ([RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)) before enabling instruments.
 
 **Assuming calculated fields update in MyCap.** Calculated fields do not compute inside MyCap. If you need to show participants a calculated value (e.g., a score), use the Survey Links feature to embed a REDCap survey link instead (see [RC-MYCAP-07 — MyCap: Advanced Features — FDL, MLM, and Survey Links](RC-MYCAP-07_Advanced-Features-FDL-MLM-Survey-Links.md)
 
@@ -253,4 +274,4 @@ REDCap Multi-Language Management (MLM) is supported in MyCap. See [RC-MYCAP-07 �
 - [RC-PIPE-16 — Smart Variables: MyCap](RC-PIPE-16_Smart-Variables-MyCap.md)
 - [RC-INST-01 — Institution-Specific Settings & Policies — Production](RC-INST-01_Institution-Specific-Settings-and-Policies.md)
 - [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (system-level MyCap enable/disable and per-project access control)
-- [RC-NAV-UI-02 — Project Menu Reference](RC-NAV-UI-02_Project-Menu-Reference.md) (the MyCap Participant Management item appears in the Data Collection section of the left menu; mutually exclusive with longitudinal mode)
+- [RC-NAV-UI-02 — Project Menu Reference](RC-NAV-UI-02_Project-Menu-Reference.md) (the MyCap Participant Management item appears in the Data Collection section of the left menu)

@@ -7,10 +7,10 @@
 | **Domain** | MyCap Mobile App |
 | **Applies To** | Projects with MyCap enabled |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.5.4 (Standard) / v17.3.18 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — MyCap server-side behaviour checked against source code; app behaviour and pages not re-captured |
 | **Prerequisite** | [RC-MYCAP-01 — MyCap: Overview & Enabling](RC-MYCAP-01_MyCap-Overview-and-Enabling.md) |
-| **Version** | 1.1 |
-| **Last Updated** | 2026-10 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md); [RC-PIPE-16 — Smart Variables: MyCap](RC-PIPE-16_Smart-Variables-MyCap.md); [RC-ALERT-01 — Alerts & Notifications: Setup](RC-ALERT-01_Alerts-and-Notifications-Setup.md) |
 | **Synonyms** | how do participants join a mycap project; mycap app links and qr codes for enrollment; invite participants to mycap automatically; migrate from firebase dynamic links to app links; embed a mycap join link in an email; why can't a participant join the app; mycap onboarding workflow for coordinators; participant must have a record before joining mycap |
@@ -31,7 +31,7 @@ A REDCap data record representing a participant. Every participant must have a r
 
 **App Link**
 
-A URL-based joining method. When a participant clicks or taps the App Link, the MyCap app opens (if installed) or the participant is redirected to the appropriate app store to install it first. After installing, the link automatically enrolls the participant in the project. App Links replaced Firebase Dynamic Links as of August 2025.
+A URL-based joining method. When a participant taps the App Link on their phone, it opens the MyCap project launcher page. From there the participant taps to join the project (or to get the app from their app store first), and then confirms joining inside the MyCap app. Joining is quick, but not fully automatic: the participant still confirms in the app. App Links replaced Firebase Dynamic Links as of August 2025.
 
 **Firebase Dynamic Link**
 
@@ -39,11 +39,11 @@ The legacy URL-based joining mechanism, deprecated August 25, 2025. Firebase Dyn
 
 **QR Code**
 
-A scannable code displayed by the study team (on screen or printed) that a participant scans using the MyCap app — not the device's standard camera app. From 17.4.3, clicking the **QR Code** icon on the MyCap Participant List opens a popup that scrolls automatically so the whole code is visible and scannable. The QR code contains the participant's unique project code, participant code, and institution identifier. Requires the MyCap app to be pre-installed on the participant's device.
+A scannable code displayed by the study team (on screen or printed). The recommended route is to scan it from inside the MyCap app. The QR code holds the same join link as the App Link, so a phone camera scan opens that link and may lead to the launcher page rather than joining directly. From 17.4.3, clicking the **QR Code** icon on the MyCap Participant List opens a popup that scrolls automatically so the whole code is visible and scannable. The QR code contains the participant's unique project code, participant code, and the address of your REDCap server. Scanning in the app requires MyCap to be installed on the participant's device first.
 
 **Participant Code**
 
-A system-generated unique identifier for each record in MyCap. The participant code is embedded in both App Links and QR Codes and is what associates the participant's app activity with the correct REDCap record.
+A system-generated unique identifier for each record in MyCap. REDCap creates one for every record, however the record was created (data entry, survey, import or API), and records that existed before MyCap was enabled get one too. The participant code is embedded in both App Links and QR Codes and is what associates the participant's app activity with the correct REDCap record.
 
 **Project Code**
 
@@ -66,7 +66,9 @@ Before a participant can join a MyCap project, a record for that participant mus
 - **Manual creation:** A coordinator creates the record in REDCap data entry.
 - **Survey-based creation:** The participant completes an enrollment survey; REDCap auto-creates a record on survey submission. The joining link can then be delivered via Survey Completion Text or an automated alert.
 - **Import:** Records are created via bulk import ([RC-IMP-01 — Data Import Overview](RC-IMP-01_Data-Import-Overview.md)).
-- **API:** Records are created programmatically ([RC-API-03 — Import Records API](RC-API-03_Import-Records.md)
+- **API:** Records are created programmatically ([RC-API-03 — Import Records API](RC-API-03_Import-Records.md)).
+
+A MyCap version must also be published before anyone can join (see [RC-MYCAP-01 — MyCap: Overview & Enabling](RC-MYCAP-01_MyCap-Overview-and-Enabling.md)). Until the first version is published, links and QR codes have nothing to deliver to the app.
 
 ---
 
@@ -76,8 +78,9 @@ Before a participant can join a MyCap project, a record for that participant mus
 
 An App Link is a URL unique to each participant (record). When clicked on a mobile device:
 
-1. If MyCap is already installed: the app opens and the participant is automatically enrolled in the project.
-2. If MyCap is not installed: the participant is redirected to the Apple App Store or Google Play Store to install MyCap. After installation, the participant returns to the link (or re-taps it) to complete enrollment.
+1. The link opens the MyCap project launcher page.
+2. If MyCap is already installed: the participant taps to join the project. The app opens, and the participant confirms joining (picking or creating a profile if asked).
+3. If MyCap is not installed: the participant taps to get the app from the Apple App Store or Google Play Store, installs it, then returns to the link (or re-taps it) and confirms joining in the app.
 
 App Links work well for **fully remote studies** where participants are not in-person with study staff.
 
@@ -86,7 +89,9 @@ App Links work well for **fully remote studies** where participants are not in-p
 The App Link for a participant is available in two ways:
 
 - **Smart variable:** Use `[mycap-participant-link:Custom Text]` in an email, alert, or Survey Completion Text to generate a clickable link. The raw URL can also be retrieved with `[mycap-participant-url]`. See [RC-PIPE-16 — Smart Variables: MyCap](RC-PIPE-16_Smart-Variables-MyCap.md).
-- **Participant Management:** In the MyCap section of the left menu, go to **Participant Management**. The participant's App Link is displayed in their row and can be copied.
+- **Participant Management:** In the left menu, go to **MyCap Participant Management** (under Data Collection). The participant's App Link is displayed in their row and can be copied.
+
+Both smart variables return blank when there is no record in context (for example, in a message not tied to a record). Viewing the participant list needs the **MyCap Participants** user right, and users in a Data Access Group see only their group's participants.
 
 ### 4.3 Firebase Dynamic Links Migration (August 2025)
 
@@ -97,7 +102,7 @@ Firebase Dynamic Links (domain: `mycapplusbeta.page.link`) were deprecated on Au
 | v15.3.3 or later | None — REDCap auto-updates all links to the new domain |
 | Earlier than v15.3.3 | Manually replace `mycapplusbeta.page.link` with `app.projectmycap.org` in every App Link URL |
 
-The smart variable `[mycap-participant-link]` was also updated automatically in REDCap v15.3.3 and later — no changes needed to alert templates or survey completion text on upgraded systems.
+The smart variable `[mycap-participant-link]` was also updated automatically in REDCap v15.3.3 and later. The upgrade also rewrote literal legacy URLs saved in alerts, survey completion text, emails, automated survey invitations and field labels, so on upgraded systems no changes are usually needed there.
 
 > **Important:** If your institution is running REDCap earlier than v15.3.3 and you are sending participant App Links, verify your link domains. Legacy Firebase links that have already been sent to participants may no longer function. Contact your REDCap administrator to discuss upgrading.
 
@@ -107,21 +112,21 @@ The smart variable `[mycap-participant-link]` was also updated automatically in 
 
 ### 5.1 How QR Codes Work
 
-A QR Code encodes the same joining information as an App Link but in scannable format. The participant scans the QR code using the **MyCap app's built-in QR scanner** — not the device's default camera app or a third-party scanner.
+A QR Code holds the same join link as the App Link, in scannable format. The recommended route is for the participant to scan it with the **MyCap app's built-in QR scanner**. A phone camera or third-party scanner opens the join link instead, which may lead to the launcher page rather than joining directly.
 
 QR Code contents:
 - Participant code (unique to the record)
 - Project code (unique to the project)
-- Institution identifier (links to the correct REDCap server)
+- The address of your REDCap server (so the app connects to the right institution)
 
 ### 5.2 Generating a QR Code
 
 QR Codes are generated per-record in the **Participant Management** section:
-1. In the MyCap section of the left menu, go to **Participant Management**.
+1. In the left menu, go to **MyCap Participant Management** (under Data Collection).
 2. Locate the participant's row.
 3. Click **QR Code** to display the code on screen, or download/print it.
 
-QR Codes can also be generated in bulk for multiple participants.
+There is no bulk QR code download. To get QR codes to many participants, use an alert that includes the QR code (see Section 6.2), so each participant receives their own.
 
 ### 5.3 When to Use QR Codes vs. App Links
 
@@ -162,18 +167,18 @@ Use Alerts & Notifications ([RC-ALERT-01 — Alerts & Notifications: Setup](RC-A
    ```
 4. Save and activate the alert.
 
-Participants receive the email automatically when the trigger condition is met.
+Participants receive the email automatically when the trigger condition is met. Survey Completion Text or an alert is the recommended way to deliver joining links, because each participant gets their own link without manual copying.
 
 ---
 
 ## 7. Step-by-Step: Onboarding a Participant (In-Person, QR Code)
 
 1. Ensure the participant's record exists in REDCap.
-2. Navigate to **MyCap > Participant Management** and locate the participant's record.
+2. Open **MyCap Participant Management** in the left menu and locate the participant's record.
 3. Display or print the QR code for the participant.
 4. Instruct the participant to download and install the current MyCap app (purple logo) from the App Store or Google Play if not already installed.
 5. In the MyCap app, the participant taps **Scan QR Code** and scans the code you displayed.
-6. The app confirms enrollment and displays the participant's task list.
+6. The participant confirms joining in the app, which then displays their task list.
 
 ---
 
@@ -183,8 +188,8 @@ Participants receive the email automatically when the trigger condition is met.
 2. Set up an Alert or Survey Completion Text with the `[mycap-participant-link:Custom Text]` smart variable (see Section 6).
 3. The system sends the link automatically, or the coordinator copies the link from Participant Management and emails it manually.
 4. The participant taps the link on their mobile device.
-5. If MyCap is not installed: they are directed to the app store, install MyCap, and then return to the link.
-6. If MyCap is installed: the app opens and enrollment completes automatically.
+5. The link opens the MyCap project launcher page. If MyCap is not installed, they tap to get the app, install it, and then return to the link.
+6. They tap to join the project, and the app opens and asks them to confirm joining. After confirming, their task list appears.
 
 ---
 
@@ -212,11 +217,19 @@ Participants receive the email automatically when the trigger condition is met.
 
 **Q: How does a participant know which version of MyCap to install?**
 
-**A:** Instruct participants to search for "MyCap" in their device's app store and install the app with the purple logo from Vanderbilt University. The legacy app (MyCap Classic, black logo) is retired and should not be used.
+**A:** Instruct participants to search for "MyCap" in their device's app store and install the app with the purple logo from Vanderbilt University. The legacy app (MyCap Classic, black logo) is retired and should not be used. (Projects still set up for MyCap Classic use a different link format, `mycap.link`.)
+
+**Q: Can I stop a participant from using the app without deleting their record?**
+
+**A:** Yes. Disable the participant in **MyCap Participant Management**. A disabled participant cannot join, and their tasks are removed from the app, but they can still exchange messages with the study team. You can choose to notify them. Enable them again to restore access. See [RC-MYCAP-05 — MyCap: App Settings & Participant Management](RC-MYCAP-05_App-Settings-and-Participant-Management.md).
+
+**Q: Does REDCap record when a participant joined?**
+
+**A:** Yes. When a participant joins, REDCap fills in any variables annotated to capture the join date and time zone, and the app can ask the project's baseline date question at that point if one is set up.
 
 **Q: Can I send the QR code by email instead of displaying it in person?**
 
-**A:** Yes, but the QR code must still be scanned using the MyCap app's built-in scanner — not the phone's standard camera. If sending by email, ensure participants understand they must scan it from within MyCap, not from their camera app.
+**A:** Yes. Tell participants to scan it from inside the MyCap app, which is the recommended route. A phone camera scan opens the same join link and may take them to the launcher page rather than joining directly. If they read the email on their phone, the App Link is usually simpler to tap than a QR code.
 
 ---
 
@@ -224,11 +237,11 @@ Participants receive the email automatically when the trigger condition is met.
 
 **Sending App Links before the participant's record exists.** The App Link is generated per-record. If no record exists yet, there is no link to send. Create the record first, then trigger the invitation.
 
-**Participants scanning the QR code with their phone's default camera app.** The QR code must be scanned from inside the MyCap app using the app's built-in scanner. Scanning with the phone camera or a third-party app will not complete enrollment. Include explicit instructions with the QR code.
+**Participants scanning the QR code with their phone's default camera app.** Scanning from inside the MyCap app is the recommended route. The phone camera opens the same join link, which may lead to the launcher page rather than joining directly, and that can confuse participants. Include explicit instructions with the QR code.
 
 **Still using Firebase Dynamic Links (legacy URLs).** If your project is on a REDCap version earlier than v15.3.3 and you have not manually updated your App Link URLs, participants will receive broken links. Update `mycapplusbeta.page.link` to `app.projectmycap.org` in any URLs you are distributing.
 
-**Forgetting to update alert or survey completion text templates after the Firebase migration.** Even if the Participant Management page shows updated links, stored alert email templates and survey completion text may still contain old Firebase URLs if they were saved as literal URLs rather than smart variables. Check and update these after migrating to REDCap v15.3.3+.
+**Assuming every old Firebase URL was replaced after the migration.** The v15.3.3 upgrade rewrote literal legacy URLs stored in alerts, survey completion text, emails, automated survey invitations and field labels. It cannot reach copies outside those places: Multi-Language Management translations, emails already sent, and outside documents such as printed handouts or websites. Check those and replace `mycapplusbeta.page.link` with `app.projectmycap.org` where needed.
 
 **Instructing participants to install MyCap Classic.** MyCap Classic is retired. If participants install the old app (black logo), they will not be able to connect to current projects properly. Always specify the purple-logo MyCap app.
 
