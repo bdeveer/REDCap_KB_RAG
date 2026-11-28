@@ -7,9 +7,9 @@
 | **Domain** | MyCap Mobile App |
 | **Applies To** | Projects with MyCap enabled; feature-specific version requirements noted per section |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — MyCap behaviour checked against source code; pages not re-captured |
 | **Prerequisite** | [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md)|
-| **Version** | 1.2 |
+| **Version** | 1.3 |
 | **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-FDL-01 — Form Display Logic](RC-FDL-01_Form-Display-Logic.md); [RC-MLM-01 — Multi-Language Management](RC-MLM-01_Multi-Language-Management.md); [RC-MYCAP-03 — MyCap: Task Scheduling](RC-MYCAP-03_Task-Scheduling.md)|
@@ -30,9 +30,9 @@ This article covers three advanced MyCap features that extend the base task-and-
 Form Display Logic (FDL) controls which tasks appear in a participant's MyCap task list based on conditions evaluated from the REDCap project data. FDL is a project-level feature — not MyCap-specific — but MyCap has additional constraints and limitations on how FDL behaves in the app context.
 
 - **Minimum REDCap version:** v15.5.1
-- **Configuration:** MyCap > Additional Settings > Enable support for MyCap App
+- **Configuration:** per condition, in the Form Display Logic dialog — tick **MyCap Tasks** under "Apply to" (see §2.5). There is no separate project-wide MyCap switch for FDL.
 
-> **Note:** FDL must be explicitly enabled for MyCap. Enabling FDL for the project does not automatically enable it for MyCap — the "Enable support for MyCap App" checkbox is a separate step.
+> **Note:** A condition affects the app only if **MyCap Tasks** is ticked for it. Conditions without that box ticked apply to data entry and surveys only.
 
 #### 2.2 How FDL Works in MyCap
 
@@ -60,11 +60,16 @@ FDL behavior in MyCap differs from standard REDCap FDL in the following ways:
 | Repeating instruments: use `[last-instance]` | When referencing a repeating instrument in an FDL condition, use the `[last-instance]` qualifier to reference the most recent instance. Without it, the logic may evaluate incorrectly. |
 | Longitudinal projects: include arm name | In longitudinal projects, FDL expressions must include the event's arm name in the field reference syntax to correctly identify the event. |
 | No Retroactive Completion for FDL-triggering tasks | Instruments that trigger FDL conditions cannot use the Retroactive Completion feature. If your workflow requires retroactive completion, do not use that instrument as an FDL trigger. |
-| No Infinite schedule on FDL-controlled tasks | Tasks governed by FDL cannot use the Infinite schedule type. Use a One-Time, Repeating, or Fixed schedule instead. |
+| Infinite schedules on FDL-controlled tasks: test first | MyCap guidance discourages the Infinite schedule type on tasks governed by FDL. If you use one (for example, a results task — see §4.5), test it on a device with a test participant before launch. Otherwise prefer a One-Time, Repeating, or Fixed schedule. |
+| Avoid user-based smart variables | The app, not a REDCap user, triggers the evaluation, so conditions using `[user-name]`, `[user-role-name]` and similar `[user-*]` smart variables are not meaningful for MyCap. Base MyCap conditions on record data. |
 
 #### 2.4 FDL Publishing Behavior
 
-**FDL changes do not require publishing.** Updates to Form Display Logic conditions take effect the next time the participant opens the app and syncs — no manual publish step is needed. This is different from instrument and schedule changes, which require publishing.
+**Most FDL changes do not require publishing.** Edits to the logic of existing MyCap conditions take effect the next time the participant's app syncs — no manual publish step is needed. The app refreshes its task list after each submission as well.
+
+The exception: ticking **MyCap Tasks** on the first condition, or unticking it on the last one, switches FDL on or off for the app, and makes **Publish** active. Publish the MyCap version after that change.
+
+For comparison: instrument changes (labels, choices, fields) do not need a MyCap publish either — they reach the app immediately in Development, or after the draft is approved in Production. MyCap task settings, schedules and App Settings changes do require publishing.
 
 #### 2.5 Configuring FDL for MyCap
 
@@ -83,36 +88,39 @@ Multi-Language Management (MLM) allows projects to present MyCap content in mult
 
 - **Minimum REDCap version:** v14.5.4
 - **Minimum MyCap app version:** v2.1.0
-- **Supported languages:** 20, identified by IETF language tags
+- **Languages with a translated app interface:** 18 in REDCap 16.0.x; 21 in REDCap 17.x (see §3.2)
 
 #### 3.2 Supported Languages
 
+These are the languages for which the MyCap app itself (buttons, menus, built-in screens) has a translation:
+
 | Language | Language ID |
 |---|---|
-| English (US) | en-US |
-| Spanish (Spain) | es-ES |
-| Chinese (Simplified) | zh-CN |
-| Chinese (Traditional) | zh-TW |
-| French | fr-FR |
-| German | de-DE |
+| English | en-US |
 | Italian | it-IT |
-| Japanese | ja-JP |
-| Korean | ko-KR |
-| Portuguese (Brazil) | pt-BR |
-| Portuguese (Portugal) | pt-PT |
-| Russian | ru-RU |
+| Chinese (Simplified) | zh-CN |
+| Hindi | hi-IN |
+| Spanish | es-ES |
 | Arabic | ar-SA |
-| Dutch | nl-NL |
-| Polish | pl-PL |
-| Swedish | sv-SE |
-| Danish | da-DK |
-| Finnish | fi-FI |
-| Norwegian | nb-NO |
-| Turkish | tr-TR |
+| French | fr-FR |
+| Bengali | bn-BD |
+| Portuguese (Brazil) | pt-BR |
+| Urdu | ur-PK |
+| Japanese | ja-JP |
+| Punjabi | pa-IN |
+| German | de-DE |
+| Korean | ko-KR |
+| Filipino | fil-PH |
+| Vietnamese | vi-VN |
+| Haitian Creole | ht-HT |
+| Ukrainian | uk-UA |
+| Zulu *(17.x only)* | zu-ZA |
+| Afrikaans *(17.x only)* | af-ZA |
+| Czech *(17.x only)* | cs-CZ |
 
-> **Note:** Language IDs must match the codes in this table exactly. Mismatched language IDs will cause the language to fail to appear in the app.
+> **Note:** REDCap matches your MLM language ID to this list on the part before the hyphen (for example, `es` in `es-MX` matches Spanish). A language that is not on the list can still be used: your question and MyCap-tab translations are sent to the app, but the app's own interface stays untranslated.
 
-> **Three languages added in 17.0.4:** **Zulu** (`zu-ZA`), **Afrikaans** (`af-ZA`) and **Czech** (`cs-CZ`) joined the "Language supported by the MyCap app" list and can be used in the app. If your instance predates 17.0.4, these will not appear as options.
+> **Version caveat (≤16.0.x LTS):** **Zulu** (`zu-ZA`), **Afrikaans** (`af-ZA`) and **Czech** (`cs-CZ`) were added in 17.0.4, so a 16.0.x instance lists 18 languages. On 16.0.x you can still translate content into these languages, but the app interface will not be translated; upgrade to 17.x if a translated app interface matters for your study.
 
 #### 3.3 All-or-Nothing Language Enabling for MyCap
 
@@ -131,7 +139,8 @@ MLM translation for a MyCap project requires translating content in two tabs in 
 - **Baseline Date Task:** The text shown to participants when they are prompted to enter their baseline date (if the project uses baseline date).
 - **About pages:** Translated About page content.
 - **Contacts:** Translated contact names and roles.
-- **Links:** Translated link labels.
+- **Links:** Translated link names and URLs (so a link can point to a language-specific page).
+- **Tasks:** Task titles and instruction/completion step text, including the intended-use and instruction text of Active Tasks.
 
 #### 3.5 Participant Language Selection
 
@@ -142,11 +151,11 @@ When a participant joins a MyCap project that has MLM enabled:
 
 The participant's language selection is stored in their record and persists across sessions. The participant can change their language from the app's settings.
 
-> **Preventing language switching (15.6.0+).** A MyCap setting can **stop participants switching languages in the app**. It applies where MLM is active and MTB measures are available in both English and Spanish. The reason is measure comparability: a participant who completes some Mobile Toolbox measures in one language and some in another produces results that may not be directly comparable, so a study can lock the choice made at join time.
+> **Preventing language switching (15.6.0+).** A MyCap setting can **stop participants switching languages in the app**. It applies where MLM is active and MTB measures are available in both English and Spanish. The reason is measure comparability: a participant who completes some Mobile Toolbox measures in one language and some in another produces results that may not be directly comparable, so a study can lock the choice made at join time. The option sits in MyCap's additional settings, is on by default, appears only when the project has MTB tasks in both English and Spanish, and needs a publish after you change it.
 
 #### 3.6 MLM Publishing Behavior
 
-**MLM changes do not require publishing.** When you save updated translations in the MLM interface, participants see the updated content on their next app sync. No manual publish step is needed for MLM changes.
+**MLM changes do not require publishing.** Saved translations reach the app automatically — immediately in Development, or after the draft is approved in Production — and participants see the updated content on their next app sync. No manual MyCap publish step is needed for MLM changes.
 
 ---
 
@@ -162,7 +171,9 @@ Survey Links allow you to embed a REDCap survey link inside a MyCap task. When a
 #### 4.2 Use Cases
 
 **Use case 1: Data collection with calculated fields or piping**
-MyCap instruments do not support calculated fields or piping. By embedding a Survey Link in a MyCap task, you can direct participants to a standard REDCap survey where calculated fields and piping work normally. The survey collects the data; the participant returns to MyCap after completing it.
+MyCap instruments do not support calculated fields (all versions) and, before REDCap 17.6, do not support piping. By embedding a Survey Link in a MyCap task, you can direct participants to a standard REDCap survey where calculated fields and piping work normally. The survey collects the data; the participant returns to MyCap after completing it.
+
+> **Version caveat (piping in MyCap):** In REDCap 16.0.x and 17.3.x LTS, the only piping a MyCap instrument resolves is `[survey-link:...]` in a field label; other field and smart-variable piping is not resolved in the app. REDCap 17.6 resolves piping and smart variables in MyCap field labels, field notes, choice labels, and instruction/completion steps. Check your version: on 17.6 you may not need a Survey Link just to show piped text; on LTS, use a Survey Link (or upgrade).
 
 **Use case 2: Returning results to participants**
 After the study team or an automated calculation generates a result (e.g., a composite score), that result can be piped into a REDCap survey and displayed to the participant via a Survey Link task. Because the REDCap survey supports piping, the participant sees their personalized result.
@@ -173,10 +184,15 @@ Two smart variables generate the link to include in the MyCap task:
 
 | Smart Variable | Output |
 |---|---|
-| `[survey-link:instrument_name]` | Hyperlinked URL to the specified survey; uses the survey URL as the link text |
-| `[survey-link:instrument_name:Custom Text]` | Hyperlinked URL with custom display text |
+| `[survey-link:instrument_name]` | Link to the specified survey; uses the survey's title as the link text |
+| `[survey-link:instrument_name:Custom Text]` | Link to the specified survey with custom display text |
 
-Replace `instrument_name` with the REDCap variable name (unique instrument name) of the target survey.
+Replace `instrument_name` with the unique instrument name of the target survey.
+
+Requirements:
+- Put the smart variable in the **field label** of a MyCap field (REDCap 17.6 also resolves it in the field note).
+- The target instrument must be **enabled as a survey**.
+- The link is generated per participant when the app fetches its configuration, so it resolves only for participants who have joined the project in the app.
 
 **Example:** To link to a survey named `results_display`:
 ```
@@ -201,7 +217,7 @@ A common pattern for returning results to participants:
 
 1. Create a REDCap survey instrument that displays the calculated result (using piping to pull the result into a descriptive text field or field note).
 2. In MyCap, create a task that contains a field with the `[survey-link:results_instrument:View Your Results]` smart variable.
-3. Set the results task to an **Infinite** schedule (so it is always available once released).
+3. Choose a schedule that keeps the task available once released. An **Infinite** schedule is the obvious choice, but MyCap guidance discourages Infinite schedules on FDL-controlled tasks (see §2.3). If you use one, test it on a device with a test participant before launch.
 4. Use **Form Display Logic** (see Section 2) to control when the results task becomes visible — for example, show it only after the study team has entered the final score in REDCap.
 
 ---
@@ -214,11 +230,11 @@ A common pattern for returning results to participants:
 
 **Q: Can I translate Active Tasks with MLM?**
 
-**A:** The text content of MyCap instruments and App Settings can be translated. Active Task interface elements (built-in prompts, instructions within the task) follow the device language setting and the available localizations of the MyCap app — they are not configurable through REDCap's MLM interface.
+**A:** Partly. In the MLM MyCap tab you can translate an Active Task's title, its instruction and completion steps, and its intended-use and instruction text. The built-in screens inside the task itself (the app's own prompts during the activity) come from the MyCap app's localization, not from MLM, so they are translated only for languages the app supports (see §3.2).
 
 **Q: Can I use Survey Links for data entry instead of native MyCap tasks?**
 
-**A:** Yes. Survey Links are a supported workaround for situations where MyCap's native instrument limitations (no piping, no calculated fields) would prevent the needed data capture. The survey is a standard REDCap survey with all standard capabilities.
+**A:** Yes. Survey Links are a supported workaround for situations where MyCap's native instrument limitations (no calculated fields; no piping before REDCap 17.6) would prevent the needed data capture. The survey is a standard REDCap survey with all standard capabilities.
 
 **Q: Do Survey Links work if the participant is offline?**
 
@@ -226,7 +242,7 @@ A common pattern for returning results to participants:
 
 **Q: Does MLM require a separate publish step?**
 
-**A:** No. MLM changes take effect on the participant's next app sync without a publish step. This is one of the few MyCap changes that does not require publishing.
+**A:** No. MLM changes reach the app on save (Development) or draft approval (Production) and take effect on the participant's next app sync without a MyCap publish. Instrument changes and FDL logic edits also need no publish; MyCap task settings, schedules and App Settings changes do.
 
 **Q: Can I use FDL to show different task sequences for different participants?**
 
@@ -234,30 +250,32 @@ A common pattern for returning results to participants:
 
 **Q: What happens if I set an Infinite schedule on an FDL-controlled task?**
 
-**A:** Infinite schedule is not supported for tasks governed by FDL. If you assign an Infinite schedule to an FDL-controlled task, the FDL will not function correctly. Use One-Time, Repeating, or Fixed schedule instead.
+**A:** MyCap guidance discourages Infinite schedules on FDL-controlled tasks. If you use one (such as a results task), test it on a device with a test participant before launch and confirm the task appears and hides as your logic intends. If you don't need Infinite, a One-Time, Repeating, or Fixed schedule avoids the question.
 
 ---
 
 ## 6. Common Mistakes & Gotchas
 
-**Not enabling FDL for MyCap specifically.** Enabling FDL for the project in Project Setup does not automatically enable it for MyCap. You must also check "Enable support for MyCap App" in MyCap Additional Settings. If participants see tasks regardless of FDL conditions, check this setting.
+**Not ticking MyCap Tasks on the FDL condition.** A Form Display Logic condition affects the app only when **MyCap Tasks** is ticked under "Apply to" for that condition. If participants see tasks regardless of your FDL conditions, check that box on each condition meant for MyCap.
+
+**Tasks disappearing after you tick MyCap Tasks on one condition.** Once any condition has **MyCap Tasks** ticked, MyCap uses only the MyCap-ticked conditions — and an instrument whose FDL conditions are all non-MyCap is hidden in the app. When you start using FDL for MyCap, review every condition and tick **MyCap Tasks** wherever the instrument should still be controlled (and shown) in the app.
 
 **Referencing a repeating instrument in FDL without `[last-instance]`.** FDL expressions for repeating instruments that do not use the `[last-instance]` qualifier will evaluate against instance 1, not the most recent instance. This causes tasks to appear or not appear incorrectly. Always include `[last-instance]` when the referenced field is in a repeating context.
 
-**Using incorrect Language IDs in MLM.** The language IDs for MyCap must match the IETF codes exactly (e.g., `en-US`, not `en`, `English`, or `EN-US`). Mismatched codes cause the language to fail silently — the language option may not appear in the app.
+**Using a Language ID the app doesn't recognise.** REDCap matches the MLM language ID to the app's language list on the part before the hyphen (e.g. `es` in `es-MX`). If there is no match, your translated questions and MyCap-tab text still reach the app, but the app's own interface stays untranslated. Use an ID from the §3.2 list when you want the whole app experience in that language.
 
 **Forgetting to translate the MyCap tab in MLM.** The MLM interface has a separate MyCap tab for translating App Title, Baseline Date Task text, About pages, Contacts, and Links. Studies that translate the Forms/Surveys tab but not the MyCap tab will have translated instruments but untranslated app interface content.
 
 **Not adding an Instruction Step before a Survey Link task.** Without instructions, participants often complete the linked survey but fail to return to MyCap and submit the task. The task remains open indefinitely. Always include an Instruction Step explaining that the participant should return to the MyCap task after completing the survey.
 
-**Setting a Survey Links task to Infinite without FDL to control release.** A results task on Infinite schedule is always visible to participants. If the results are not yet available, participants will see the results link before there is any content. Use FDL to gate the results task — only make it visible after the result has been calculated and entered in REDCap.
+**Releasing a results task before the results exist.** A results task that is always available (for example, on an Infinite schedule) shows participants the results link before there is any content. Gate it with FDL so it appears only after the result has been calculated and entered in REDCap. MyCap guidance discourages Infinite schedules on FDL-controlled tasks; if you combine them, test on a device before launch (see §2.3).
 
 ---
 
 ## 7. Related Articles
 
 - [RC-MYCAP-02 — MyCap: Designing Instruments for MyCap](RC-MYCAP-02_Designing-Instruments-for-MyCap.md) (field design and annotations)
-- [RC-MYCAP-03 — MyCap: Task Scheduling](RC-MYCAP-03_Task-Scheduling.md) (schedule types, FDL interaction with Infinite schedule)
+- [RC-MYCAP-03 — MyCap: Task Scheduling](RC-MYCAP-03_Task-Scheduling.md) (schedule types, Infinite schedules and FDL)
 - [RC-MYCAP-08 — MyCap: Testing](RC-MYCAP-08_Testing-MyCap.md) (testing FDL, MLM, and Survey Links)
 - [RC-FDL-01 — Form Display Logic](RC-FDL-01_Form-Display-Logic.md) (full FDL reference for standard REDCap use)
 - [RC-MLM-01 — Multi-Language Management](RC-MLM-01_Multi-Language-Management.md) (full MLM reference)
