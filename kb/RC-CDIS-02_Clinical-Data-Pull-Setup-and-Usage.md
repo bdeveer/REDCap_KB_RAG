@@ -208,7 +208,7 @@ Once a patient has been added to a CDP project, REDCap automatically re-checks t
 - The project must have had activity in that window and be in **Development** or **Production** status.
 - Temporal fields with a future date keep being checked.
 
-Background checks use a project user's stored EHR authorization (see Token Priority Rules in RC-CDIS-01). Fetched data waits for adjudication unless the project uses the **Automatic** method.
+Background checks use a project user's stored EHR authorization (see Token Priority Rules in [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md)). Fetched data waits for adjudication unless the project uses the **Automatic** method.
 
 ---
 
