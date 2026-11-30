@@ -4,14 +4,14 @@ title: REDCap Mobile App
 domain: Mobile
 applies_to:
 - All REDCap projects
-- requires Mobile App module enabled by administrator
+- requires Mobile App module and API enabled by administrator
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Mobile
+  App server-side behaviour checked against source code; pages not re-captured
 prerequisites:
 - None
-version: '1.2'
-last_updated: 2026-10
+version: '1.3'
+last_updated: 2026-11
 related:
 - id: RC-AT-11
   title: 'Action Tags: Mobile App Action Tags'
@@ -58,11 +58,13 @@ The official REDCap application for iOS and Android, published by Vanderbilt Uni
 
 ## API Token
 
-A 32-character hex string unique to a particular REDCap user's rights in a particular project. The Mobile App uses API tokens to determine which project data is accessible from the device. A single token grants access to one project with the user rights assigned to the corresponding REDCap account. Users obtain their token through the REDCap Mobile App section in the project's left-hand menu.
+A 32-character hex string unique to a particular REDCap user's rights in a particular project. The Mobile App uses API tokens to determine which project data is accessible from the device. A single token grants access to one project with the user rights assigned to the corresponding REDCap account. Users obtain their token through the REDCap Mobile App section in the project's left-hand menu. It is the same token shown on the project's **API** page, so regenerating or deleting it there breaks the app setup on every device that uses it.
 
 ## QR Code / Initialization Code
 
 Two methods for adding a project to the Mobile App on a device. After a user obtains their API token, REDCap generates a QR code they can scan with their device, or a 10-digit initialization code they can type manually. The initialization code expires after 10 minutes.
+
+> **Important:** The QR code contains the user's API token. Never share it, print it for others, or show it during a screen share. The 10-digit initialization code relies on a REDCap consortium service, so it can fail on servers that can't make outgoing internet connections. If the code doesn't work, use the QR code instead.
 
 ## Mobile App Admin Account
 
@@ -94,7 +96,7 @@ A record edited or created in the Mobile App that has not yet been synchronized 
 
 ---
 
-> **Note (16.1.8):** The Mobile App **Dashboard** tab now shows the REDCap **username**, the **installation time**, and **latest-activity timestamps**, which makes it considerably easier to establish which device and account a given set of offline data came from.
+> **Version caveat (17.x vs. LTS 16.0):** In REDCap 17.x, the device list on the Mobile App **Dashboard** tab shows a REDCap **username**, the **installation time** and **latest-activity timestamps** for each device. LTS 16.0 shows only the device ID, nickname and block columns. The username is the **API Owner**: the first user who set up the project on that device, not necessarily whoever is using the device now. On LTS 16.0, use the **All App Activity** tab to see which users have worked on a device.
 
 ---
 
@@ -148,6 +150,7 @@ The following features are not available in the Mobile App:
 - Downloadable files stored in File Upload fields (filenames and sizes are shown, but content cannot be opened)
 - Audio and video files are not downloaded to the app (even if uploaded)
 - PDFs are not downloaded
+- The `@IF` action tag (REDCap shows a warning about this on the project's Mobile App page when the project uses it)
 - Most External Modules
 
 > **Note:** Heavy branching logic and calculated fields can slow down form rendering in the app. Keep instruments as short as practical (fewer than 100 fields is recommended). Very long forms (1,000+ fields) can cause the app to crash. If an instrument is too long, break it into smaller instruments and use the "Save and Go to Next Instrument" workflow.
@@ -156,43 +159,66 @@ The following features are not available in the Mobile App:
 
 # 5. Administrator Setup
 
-Before any project can use the REDCap Mobile App, a REDCap administrator must enable the Mobile App module for the server.
+Before any project can use the REDCap Mobile App, a REDCap administrator must enable the Mobile App module for the server. The REDCap API must also be enabled on the server, because the app talks to REDCap through the API.
 
 ## 5.1 Enable the Mobile App Module
 
-A REDCap administrator enables the Mobile App module in the REDCap Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). Once enabled, the module becomes available to all projects on the server.
+A REDCap administrator enables the Mobile App module in the REDCap Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). Once enabled, the module becomes available to all projects on the server. If either the Mobile App or the API is turned off at the server level, the REDCap Mobile App link and page don't appear in any project.
 
 > **Institution-specific:** Whether the Mobile App module is already enabled and whether projects require administrator approval or a request form before use varies by installation. Contact your REDCap administrator to confirm.
 
 ## 5.2 Mobile App Settings in the Control Center
 
-Administrators can configure server-wide settings including:
+The Control Center has only one Mobile App setting: turning the Mobile App on or off for the whole server (5.1). There are no server-wide settings for downloading records, requiring a PIN or biometrics, or limiting the number of records held offline.
 
-- **Allow users to download records to the app** — Controls whether initialization downloads existing records. When disabled, users can only create new records offline.
-- **Require a PIN or biometric lock** — Enforces a device-level lock on the app.
-- **Offline record limit** — Sets a maximum number of records held on a device at one time.
+- **Downloading existing records** is controlled per user in each project, through the **Allow user to download data for all records to the app?** option under the **REDCap Mobile App** user right (see 6.2).
+- **PIN, biometric lock and encryption** are handled by the app on the device (see 6.4 and Section 11).
 
 ---
 
 # 6. Project-Level Setup
 
-## 6.1 Enable the Mobile App for a Project
+## 6.1 Make the Mobile App Available in a Project
 
-In the project, navigate to **Project Setup** → **Enable optional modules and customizations** → check **Use the REDCap Mobile App**. This exposes the Mobile App section in the left sidebar under Applications.
+There is no project-level switch for the Mobile App on the Project Setup page. The **REDCap Mobile App** link appears in the project's left-hand menu, under **Applications**, when all three of these are true:
 
-> **Institution-specific:** Some institutions require a formal Mobile App request through a Help Desk form before enabling the module on a project. Confirm local procedures with your REDCap administrator.
+1. The Mobile App is enabled on the server (5.1).
+2. The API is enabled on the server.
+3. The user has the **REDCap Mobile App** user right in the project (6.2).
+
+So setting up a project for the app comes down to granting that right to the right people.
+
+> **Institution-specific:** Some institutions require a formal Mobile App request through a Help Desk form before the app is used on a project. Confirm local procedures with your REDCap administrator.
 
 ## 6.2 Grant User Rights
 
-Navigate to **User Rights** and grant the **REDCap Mobile App** privilege to each user who will collect data in the app. This enables the user to set up the project on a device and sync data.
+Anyone with **User Rights** privilege in the project can do this. Navigate to **User Rights** and grant the **REDCap Mobile App** privilege to each user who will collect data in the app. This enables the user to set up the project on a device and sync data.
 
-An additional privilege — **Allow user to download data for all records to the app** — controls whether the user can download existing server records during initialization. Unchecking this is recommended for users who should only create new records and never access existing data on a device.
+An additional option under that right, **Allow user to download data for all records to the app?**, controls whether the user can download existing server records during initialization. Unchecking this is recommended for users who should only create new records and never access existing data on a device.
+
+> **Important:** The **REDCap Mobile App** right lets the app export all data on all instruments, including identifiers, for the records the user can access, regardless of the user's **Data Export** rights. Data Access Group restrictions still apply. Take this into account in your IRB protocol and data-access planning, and grant the right only to people who may see full identified data.
+
+> **Important:** Anyone with the Mobile App right in a project sees every device, every user's app activity and every App Data Dump on the project's Mobile App page. This view is not limited by Data Access Group, and any of these users can rename or block any device. In multi-site projects, grant the right carefully.
+
+> **Important:** Set up the app under the account of the person who will actually use it. If an administrator sets up the project on a device under their own account, anyone using that project on the device works with the administrator's maximum rights.
 
 ## 6.3 Obtain API Tokens
 
-Each user navigates to **Applications** → **REDCap Mobile App** in the project and requests an API token. Once the token is generated (by the REDCap admin team at some institutions, or automatically), the user receives a notification and can access their QR code or initialization code from that same page.
+Each user navigates to **Applications** → **REDCap Mobile App** in the project and requests an API token. On some servers the token is issued immediately; on others the REDCap admin team approves the request first and the user receives a notification. The user can then access their QR code or initialization code from that same page.
 
-> **Important:** Each user should have their own API token. Do not share a single token across multiple users or devices — doing so will merge all activity under one account and compromise the audit trail. If a single person needs to be separately identifiable across two devices, create a separate REDCap user account for each use.
+The project's REDCap Mobile App page has five tabs:
+
+| Tab | What it shows |
+|---|---|
+| **Set Up Project** | The user's QR code and initialization code for adding the project to a device |
+| **Dashboard** | The device list, plus each device's latest download and five most recent syncs |
+| **All App Activity** | App activity for all users and devices on the project |
+| **App Data Dumps** | Emergency Data Dump files sent to the server (see 9.6) |
+| **App Logs** | Project logs sent from devices (see 10.4) |
+
+> **Note:** The Mobile App page shows minimum OS versions for the app. That text can be out of date; use the store listing instead (see 7.1).
+
+> **Important:** Each user should have their own API token. Do not share a single token across multiple users or devices — doing so will merge all activity under one account and compromise the audit trail. One user's devices can be told apart on the Mobile App page's **Dashboard** and **All App Activity** tabs, but the project **Logging** page can't tell which device an entry came from. If you need to tell a person's devices apart in project Logging, create a separate REDCap user account for each use.
 
 ## 6.4 Create Mobile App User Accounts on the Device
 
@@ -239,7 +265,7 @@ During initialization, the app downloads the project's data dictionary. If the p
 2. Download a partial set (filter by specific records, events, or arms)
 3. Start with a blank project (no existing records downloaded)
 
-Option 2 is useful in longitudinal studies where field staff only need records for specific sites, arms, or events. The administrator's **Allow user to download data** right must be enabled for options 1 and 2 to appear.
+Option 2 is useful in longitudinal studies where field staff only need records for specific sites, arms, or events. The user's **Allow user to download data for all records to the app?** option must be enabled for options 1 and 2 to appear. Anyone with User Rights privilege in the project can set it (see 6.2).
 
 > **Note:** A project must be re-initialized after major structural changes (e.g., new instruments added, branching logic updated). Use **Refresh Setup & Data** after syncing to keep the local copy current.
 
@@ -327,7 +353,7 @@ If something prevents the app from syncing normally (e.g., a network error that 
 
 > **Institution-specific:** Where a saved dump may be stored (for example an institutional OneDrive), and whether unencrypted study data may sit on a device at all, depends on your institution's data security policy and your IRB protocol. Confirm with your REDCap administrator.
 
-**On the server:** a dump sent to the server appears on the project's **REDCap Mobile App** page (left-hand menu, under Applications) on the **App Data Dumps** tab. Logs sent with it appear on the **App Logs** tab. Earlier versions of this article called this area the **Mobile App File Archive**. **Import Data from File** imports the dump into the project. Always review the data before you confirm the import, so that no existing fields are overwritten. This matters most in projects with auto-numbering, where record IDs created offline can collide with records already on the server. A dump saved to the device and brought in by hand is imported through the Data Import Tool with the same care (see [RC-IMP-04 — Record Data CSV Import — Column Reference and Format Guide](RC-IMP-04_Record-Data-CSV-Import.md)).
+**On the server:** a dump sent to the server appears on the project's **REDCap Mobile App** page (left-hand menu, under Applications) on the **App Data Dumps** tab. Logs sent with it appear on the **App Logs** tab. Earlier versions of this article called this area the **Mobile App File Archive**. **Import Data from File** imports the dump into the project. This button only appears for users with full **Data Import Tool** rights. Non-blank values in the dump overwrite existing values on the server, and REDCap shows a preview first. Always review that preview before you confirm the import, so that no existing data is overwritten by mistake. This matters most in projects with auto-numbering, where record IDs created offline can collide with records already on the server. A dump saved to the device and brought in by hand is imported through the Data Import Tool with the same care (see [RC-IMP-04 — Record Data CSV Import — Column Reference and Format Guide](RC-IMP-04_Record-Data-CSV-Import.md)).
 
 > **Critical:** Do not run **Refresh Setup & Data** on the device until you have confirmed the data is on the server, through a sync or an imported dump. A refresh permanently erases the data stored on the device.
 
@@ -335,13 +361,13 @@ If something prevents the app from syncing normally (e.g., a network error that 
 
 **Error: "Uploading the document has failed"** with a detail line like `{"code":3,"source":"file:///…/collector/<timestamp>.data.csv",…}` and `fids.length === 0`. The connection failed before the server answered: the upload started, the connection dropped or was refused, and the server never returned a file ID. The same error can appear for a normal sync and for **Send to Server** in the Emergency Data Dump.
 
-**Check whether the requests reach the server.** Open the project's **Logging** page (see [RC-LOG-01 — Logging — Project Audit Trail](RC-LOG-01_Logging-Project-Audit-Trail.md)) and filter on the app user's username. A successful sync first logs **Export REDCap version (API)**, **Export project information (API)** and **Download data dictionary (API)**, then **Create record (API)** and **Update record (API)** entries for the uploaded records. If none of these appear around the failed attempts, the requests never reached REDCap, and the problem is on the device or the network, not in the project.
+**Check whether the requests reach the server.** Open the project's **Logging** page (see [RC-LOG-01 — Logging — Project Audit Trail](RC-LOG-01_Logging-Project-Audit-Trail.md)) and filter on the app user's username. A successful sync first logs **Export REDCap version (API)**, **Export project information (API)** and **Download data dictionary (API)**, then **Create record (API)** and **Update record (API)** entries for the uploaded records. If none of these appear around the failed attempts, the requests never reached REDCap, and the problem is on the device or the network, not in the project. Two other entries are worth looking for: **Failed API request (user rights invalid)** means the request arrived but the user's rights didn't allow it (see cause 3 below), and **Upload document to mobile app archive** means an Emergency Data Dump or project log upload reached the server.
 
 **Likely causes, most common first:**
 
 1. **Outdated app and OS.** An old app version, or an OS too old to run a current one, can lose the ability to connect securely to an updated server. The device shows it's online, but every upload fails before reaching REDCap. Compare the app version shown in the app (top right of the screen, or under Settings) with the current store version, and check the device's OS against the app's minimum (see 7.1).
 2. **Network blocking or unstable links.** Firewalls, regional filtering, or slow and unstable connections (satellite, remote field sites) can block or drop the upload. Try a different network or an institutional VPN, and send records in smaller batches (see 9.3).
-3. **Rights or token changes.** Check that the user still has the **REDCap Mobile App** privilege and access to every instrument, and that the account isn't expired or suspended (see 6.2). Also check the device list on the Mobile App page to make sure the device hasn't been blocked (see 10.2).
+3. **Rights or token changes.** Check that the user still has the **REDCap Mobile App** privilege and access to every instrument, and that the account isn't expired or suspended (see 6.2). Check that nobody has regenerated or deleted the user's token on the project's **API** page, which breaks the app setup on the device. Also check the device list on the Mobile App page to make sure the device hasn't been blocked (see 10.2).
 
 **Recovery order when the app or OS is the cause:**
 
@@ -362,17 +388,21 @@ The Mobile App page in the REDCap project (under Applications) displays a list o
 
 ## 10.2 Per-Device Blocking
 
-Individual devices can be blocked from accessing the project without revoking the API token entirely. This is useful if a single device is lost or stolen while other devices using the same project should continue operating.
+Individual devices can be blocked from accessing the project without revoking the API token entirely. Blocking applies per device, per project: a blocked device is cut off from this project only, and other projects set up on the same device are not affected. This is useful if a single device is lost or stolen while other devices using the same project should continue operating.
 
 ## 10.3 Remote Lockout
 
-Two levels of remote lockout are available:
+Several levels of remote lockout are available:
 
-**Suspend access (reversible):** Revoke the **REDCap Mobile App** privilege in User Rights. The user can no longer access the project on their device, but data already synced to the server is preserved. This can be reversed by restoring the privilege.
+**Suspend app access (reversible):** Revoke the **REDCap Mobile App** privilege in User Rights. This removes the extra access the app gets through that right, and the app can no longer sync the project. Data already synced to the server is preserved. This can be reversed by restoring the privilege. If the user also has normal **API Export** or **API Import** rights in the project, their token still works within those rights, so remove those too if you want to cut off API access completely.
 
-**Permanent lockout:** Delete the user's API token. This permanently prevents any future access. Data already synced to the server is preserved, but any data still stored locally on the device that has not yet been synced will be lost.
+**Delete the token (not permanent on its own):** Deleting the user's API token breaks the app setup on every device that uses it. It is the same token shown on the project's **API** page. But a user who still has the Mobile App right can request a new token from the Mobile App page, and on some servers a new token is issued immediately. Deleting the token alone does not lock the user out.
 
-> **Note:** If a device is physically stolen, revoking or deleting the token prevents future syncs and downloads — but it does not remotely wipe data already on the device. For true remote wipe capability, use a Mobile Device Management (MDM) system.
+**Permanent lockout:** Remove the **REDCap Mobile App** right (and any API rights), or remove the user from the project, or have an administrator suspend the account.
+
+> **Critical:** Removing a user from the project means any data on their device that hasn't been synced is lost. If the device is still in hand, sync it (or save an Emergency Data Dump, see 9.6) before removing the user. Data already synced to the server is preserved.
+
+> **Note:** If a device is physically stolen, blocking the device, revoking the right or deleting the token prevents future syncs and downloads — but it does not remotely wipe data already on the device. For true remote wipe capability, use a Mobile Device Management (MDM) system.
 
 ## 10.4 Activity Log
 
@@ -382,7 +412,7 @@ Mobile App activity logs sent from a device appear on the **App Logs** tab of th
 - Record renaming, deletion, and viewing
 - Downloads of project instruments and records
 
-Logs can be transmitted to the server from within the app by tapping **Send Project Logs**. Logs can be viewed in the REDCap web interface without downloading.
+Logs can be transmitted to the server from within the app by tapping **Send Project Logs**. Logs can be viewed in the REDCap web interface without downloading, but the App Logs tab shows only the most recent log for each device in full.
 
 ---
 
@@ -397,6 +427,12 @@ The REDCap Mobile App stores project data locally on the device, introducing ris
 **Use study team–owned, managed devices:** Because data is stored locally, the Mobile App should be used only on study team–owned and managed devices, not personal devices. This is the fundamental distinction from MyCap, which runs on participants' personal phones.
 
 **Separate API tokens per user:** Sharing a single API token across users or devices eliminates individual audit trail entries and makes it impossible to attribute records to a specific person. Each user must have their own token.
+
+**Protect the QR code:** The setup QR code contains the user's API token. Treat it like a password: don't share it, and don't show it on a screen share.
+
+**Full data access through the app:** The Mobile App right gives the app access to all identified data on all instruments for the user's records, regardless of Data Export rights (DAG restrictions still apply). See 6.2.
+
+**Device location:** The app can send the device's location with each sync, and the Mobile App Dashboard can show device locations on a map. Consider whether this location data needs to be covered in your privacy review or IRB protocol.
 
 **IRB and data governance:** Consider whether your IRB protocol needs to address Mobile App usage specifically. Write the Mobile App protocol into your IRB application if required at your institution.
 
@@ -445,7 +481,7 @@ The REDCap Mobile App stores project data locally on the device, introducing ris
 
 **Q: What happens if I lose the device before syncing?**
 
-**A:** Any data entered since the last sync will be lost along with the device. Sync frequently — at the end of every data collection session. Data that was previously synced is safe on the REDCap server. If the device was stolen, delete or revoke the API token immediately to prevent unauthorized access.
+**A:** Any data entered since the last sync will be lost along with the device. Sync frequently — at the end of every data collection session. Data that was previously synced is safe on the REDCap server. If the device was stolen, block the device on the project's Mobile App page and revoke the user's Mobile App right immediately to prevent unauthorized access. Deleting the token alone isn't enough, because a user who still has the right can request a new one. See 10.3.
 
 **Q: What features do not work in the Mobile App?**
 
@@ -493,6 +529,10 @@ The REDCap Mobile App stores project data locally on the device, introducing ris
 
 **Keeping devices that can no longer run a current app version.** Devices stuck on an old OS (for example iOS 12) can't install current app releases. Sooner or later they stop syncing with an upgraded server, and that tends to happen at a remote site with weeks of data on them. Check the app's minimum OS when assigning devices, and retire devices that fall below it.
 
+**Setting up the app under an administrator's account.** If an administrator or project lead sets up the project on a device under their own account to "get it ready", everyone using that device's project works with that person's rights, and the activity is attributed to them. Set up the app under each data collector's own account.
+
+**Deleting the token to lock someone out.** A deleted token can be replaced by the user from the Mobile App page as long as they keep the Mobile App right. Remove the right (and any API rights), or remove or suspend the user, to lock them out (see 10.3). Sync the device first.
+
 **Renaming records without understanding the consequence.** For projects with auto-numbering disabled, renaming a record in the app causes it to appear as a new record on sync. The original record on the server must then be manually deleted. If users rename records without following this cleanup step, duplicate records will accumulate on the server.
 
 ---
@@ -506,6 +546,6 @@ The REDCap Mobile App stores project data locally on the device, introducing ris
 - [RC-PROJ-01 — Project Lifecycle: Status and Settings](RC-PROJ-01_Project-Lifecycle-Status-and-Settings.md)
 - [RC-NAV-UI-01 — Project Navigation UI](RC-NAV-UI-01_Project-Navigation-UI.md)
 - [RC-DAG-01 — Data Access Groups](RC-DAG-01_Data-Access-Groups.md) (DAG support in the Mobile App mirrors the user's server-side DAG assignment)
-- [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (system-level Mobile App enable/disable and server-wide settings)
+- [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (system-level Mobile App enable/disable)
 - [RC-IMP-04 — Record Data CSV Import — Column Reference and Format Guide](RC-IMP-04_Record-Data-CSV-Import.md) (importing an Emergency Data Dump CSV)
 - [RC-LOG-01 — Logging — Project Audit Trail](RC-LOG-01_Logging-Project-Audit-Trail.md) (checking whether app sync requests reach the server)

@@ -213,7 +213,6 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-SURV-08 — e-Consent Framework: Setup & Management
 - RC-TXT-01 — Texting in REDCap: Setup and Usage
 - RC-TXT-02 — Texting: Administrator Setup
-- RC-SENDIT-01 — Send-It: Secure File Transfer
 - RC-PLUS-02 — REDCap+: Project Migration Tool
 - RC-PLUS-03 — REDCap+: Reward Services
 - RC-PLUS-05 — REDCap+: Email Verification & Unsubscribe
@@ -1028,6 +1027,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-API-35 — Import Project Info API
 - RC-BL-01 — Branching Logic: Overview & Scope
 - RC-BL-04 — Branching Logic: Structured Fields & Checkboxes
+- RC-DE-08 — Field Comment Log
 - RC-LOG-01 — Logging — Project Audit Trail
 - RC-LONG-03 — Longitudinal Clinical Research Design Patterns
 - RC-NAV-UI-03 — Project Bookmarks
@@ -3377,8 +3377,9 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 **Outbound links:**
 - RC-DE-02 — Basic Data Entry
 - RC-SURV-01 — Surveys – Basics
-- RC-CC-06 — Control Center: Modules & Services Configuration
 - RC-DE-08 — Field Comment Log
+- RC-MOB-01 — REDCap Mobile App
+- RC-CC-06 — Control Center: Modules & Services Configuration
 
 **Inbound links (referenced by):**
 *(none)*
@@ -3393,6 +3394,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-DE-02 — Basic Data Entry
 - RC-DE-04 — Editing Data & Audit Trail
 - RC-DE-12 — Data Resolution Workflow
+- RC-PROJ-04 — Project Setup: Additional Customizations
 - RC-CC-02 — Control Center: General System Configuration
 - RC-NAV-UI-02 — Project Menu Reference
 - RC-NAV-REC-04 — Record Status Dashboard & Other Record Links
@@ -3543,7 +3545,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-DE-12 — Data Resolution Workflow
 
 **Inbound links (referenced by):**
-*(none)*
+- RC-INTG-01 — Data Entry Trigger
 
 ---
 
@@ -3572,6 +3574,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-CALC-02 — Calculated Fields
 - RC-DE-12 — Data Resolution Workflow
 - RC-IMP-03 — CSV Upload Reference: All Bulk Upload Options in REDCap
+- RC-MSG-01 — REDCap Messenger
 - RC-NAV-REC-04 — Record Status Dashboard & Other Record Links
 - RC-NAV-UI-02 — Project Menu Reference
 
@@ -4621,6 +4624,8 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-LONG-02 — Repeated Instruments & Events Setup
 - RC-DAG-01 — Data Access Groups
 - RC-CC-06 — Control Center: Modules & Services Configuration
+- RC-RAND-03 — Working with & Managing Randomization
+- RC-DDE-01 — Double Data Entry
 
 **Inbound links (referenced by):**
 - RC-CC-06 — Control Center: Modules & Services Configuration
@@ -4885,6 +4890,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 **Outbound links:**
 - RC-PROF-01 — My Profile: User Profile Settings
 - RC-USER-01 — User Rights: Overview & Three-Tier Access
+- RC-DQ-01 — Data Quality Module
 - RC-ALERT-01 — Alerts & Notifications: Setup
 - RC-TXT-01 — Texting in REDCap: Setup and Usage
 
@@ -4915,6 +4921,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-INST-01 — Institution-Specific Settings & Policies — Production
 - RC-INST-02 — Institution-Specific Settings & Policies — Test / Staging
 - RC-INST-03 — Institution-Specific Settings & Policies — Development
+- RC-DE-07 — Computer Adaptive Tests (CAT)
 - RC-EXPRT-03 — Data Export: User Rights & Export Access
 - RC-MYCAP-01 — MyCap: Overview & Enabling
 - RC-NAV-UI-01 — Project Navigation UI
@@ -5803,6 +5810,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-PROJ-01 — Project Lifecycle: Status and Settings
 - RC-API-52 — Randomize Record API
 - RC-EXPRT-01 — Data Export: Overview & Workflow
+- RC-INTG-01 — Data Entry Trigger
 - RC-RAND-01 — Randomization Concepts & Terminology
 - RC-RAND-02 — Randomization Setup Guide
 
@@ -6395,7 +6403,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 **Outbound links:**
 - RC-MSG-01 — REDCap Messenger
 - RC-CC-05 — Control Center: File Storage & Upload Settings
-- RC-CC-06 — Control Center: Modules & Services Configuration
+- RC-FILE-01 — File Repository
 
 **Inbound links (referenced by):**
 - RC-FILE-01 — File Repository
@@ -6429,6 +6437,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-API-15 — Export Instruments PDF API
 - RC-API-46 — List Files and Folders (File Repository) API
 - RC-EXPRT-05 — Data Export: Report Types & Other Export Options
+- RC-SENDIT-01 — Send-It: Secure File Transfer
 
 ---
 

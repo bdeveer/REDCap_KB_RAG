@@ -271,5 +271,5 @@ version on every article, because each source-reviewed article gets a pinned
 | 8f CDIS | CDIS-01–05 (5) | Done 2026-11-28 (5; sweep found nothing) |
 | 9a MyCap I | MYCAP-01–04 (4) | Done 2026-11-28 (4 + 2 from the sweep) |
 | 9b MyCap II | MYCAP-05–08 (4) | Done 2026-11-28 (4 + 1 from the sweep) |
-| 9c Mobile, texting, messenger | MOB-01, TXT-01, MSG-01 (3) | — |
-| 9d Specialty | SENDIT-01, INTG-01, DDP-01, DE-06/07/08 (6; 2 per agent) | — |
+| 9c Mobile, texting, messenger | MOB-01, TXT-01, MSG-01 (3) | Done 2026-11-30 (3; sweep found nothing) |
+| 9d Specialty | SENDIT-01, INTG-01, DDP-01, DE-06/07/08 (6; 2 per agent) | Done 2026-11-30 (6 + 3 from the sweep) |

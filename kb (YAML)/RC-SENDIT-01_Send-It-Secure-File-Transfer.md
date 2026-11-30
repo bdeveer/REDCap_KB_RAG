@@ -3,19 +3,22 @@ id: RC-SENDIT-01
 title: 'Send-It: Secure File Transfer'
 domain: Send-It
 applies_to:
-- All REDCap users (requires Send-It to be enabled by a system administrator)
+- All REDCap users (Send-It is on by default
+- administrators can turn it off or limit where it is offered)
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Send-It
+  behaviour checked against source code; pages not re-captured
 prerequisites:
 - None
-version: '1.0'
-last_updated: '2026'
+version: '1.1'
+last_updated: 2026-11
 related:
 - id: RC-MSG-01
   title: REDCap Messenger
 - id: RC-CC-05
   title: 'Control Center: File Storage & Upload Settings'
+- id: RC-FILE-01
+  title: File Repository
 tags:
 - send-it
 synonyms:
@@ -27,11 +30,12 @@ synonyms:
 - send-it download link expiration
 - email a secure download link
 - how to use send-it
+- send a file repository file with send-it
 ---
 
 # 1. Overview
 
-Send-It is a secure file transfer application built into REDCap that allows users to upload a file and distribute download access to multiple recipients via email. It is designed for two scenarios: sharing files that are too large to attach to a conventional email, and sharing files that contain sensitive data and therefore should not pass through external email systems. Send-It must be enabled by a system administrator before it appears in the navigation for any user.
+Send-It is a secure file transfer application built into REDCap that allows users to upload a file and distribute download access to multiple recipients via email. It is designed for two scenarios: sharing files that are too large to attach to a conventional email, and sharing files that contain sensitive data and therefore should not pass through external email systems. Send-It is turned on by default; a system administrator can turn it off or limit where it is offered (see Section 9).
 
 ---
 
@@ -39,7 +43,7 @@ Send-It is a secure file transfer application built into REDCap that allows user
 
 **Send-It**
 
-A standalone REDCap feature — not tied to any specific project — that allows a logged-in user to upload a file and send unique, password-protected download links to one or more recipients. The file is stored securely on the REDCap server and automatically deleted after the expiration period.
+A REDCap feature that allows a logged-in user to send unique, password-protected download links for a file to one or more recipients. A file uploaded from the Send-It page is stored securely on the REDCap server and automatically deleted after the expiration period. Send-It can also send a file that already lives in a project (see Section 4.4); in that case only the link expires and the project file stays where it is.
 
 **Recipient**
 
@@ -51,19 +55,19 @@ Send-It delivers access credentials in two separate emails for added security: t
 
 **Expiration**
 
-The number of days the file remains available for download after it is uploaded. After the expiration date, the file is removed from the server and can no longer be downloaded. The sender sets this at upload time.
+The number of days the download links stay valid after the file is sent. Until then, recipients can download the file as many times as they need. After the expiration date the links stop working, and a file uploaded from the Send-It page is removed from the server. The sender sets this at upload time.
 
 **Download Confirmation**
 
-An optional setting that causes the sender to receive an email notification each time a recipient downloads the file.
+An optional setting that sends the sender one email per recipient, the first time that recipient downloads the file. Repeat downloads by the same recipient do not send further emails.
 
 ---
 
 # 3. Accessing Send-It
 
-Send-It appears as a link in the main REDCap navigation bar (labeled **Send-It**) when it is enabled on your institution's REDCap instance. It is a system-level feature, not project-specific — it is accessible from any page in REDCap, not just from within a project.
+Send-It appears as a **Send-It** tab among the tabs at the top of the REDCap home page (alongside **My Projects** and the other home-page tabs). The tab is not shown inside project pages; within a project, Send-It is offered as an option on individual files instead (see Section 4.4).
 
-If you do not see a Send-It link in the navigation, the feature has not been enabled by your system administrator. Contact your REDCap administrator to request that it be turned on.
+If you do not see the Send-It tab, your administrators have either turned Send-It off or limited it to project files only. Contact your REDCap administrator if you need it.
 
 ---
 
@@ -71,7 +75,7 @@ If you do not see a Send-It link in the navigation, the feature has not been ena
 
 ## 4.1 Opening the Send-It Form
 
-Click the **Send-It** link in the top navigation bar. This opens the Send-It upload form.
+Click the **Send-It** tab on the REDCap home page. This opens the Send-It upload form.
 
 ## 4.2 Form Fields
 
@@ -82,8 +86,8 @@ Click the **Send-It** link in the top navigation bar. This opens the Send-It upl
 | Email Subject | No | A custom subject line for the notification emails sent to recipients. If left blank, REDCap uses a default subject. |
 | Email Message | No | Optional additional text included in the notification email. Useful for providing context about the file. |
 | Expiration | Yes | Number of days before the file is deleted and download links expire. Options range from 1 to 14 days; the default is 3 days. |
-| File | Yes | The file to upload. Maximum size is 512 MB. Certain file types are blocked (see Section 5). |
-| Receive Confirmation | No | Check this box to receive an email notification each time one of your recipients downloads the file. |
+| File | Yes | The file to upload. The maximum file size is set by your institution; the limit is shown on the Send-It page. Certain file types are blocked (see Section 5). |
+| Receive Confirmation | No | Check this box to receive one email per recipient, the first time that recipient downloads the file. |
 
 ## 4.3 Submitting the Form
 
@@ -95,6 +99,18 @@ After completing the form, click **Send It!**. REDCap will upload the file and t
 Both emails must be received for a recipient to successfully download the file. The two-email model is intentional: it provides an additional layer of security over sending a link and password in a single message.
 
 > **Note:** If a large file is being uploaded, the page may take some time to process after clicking Send It. Do not navigate away or close the browser until the upload confirmation appears.
+
+## 4.4 Sending Project Files with Send-It
+
+Inside a project, Send-It can send a file that is already stored in the project, without downloading and re-uploading it:
+
+- **File Repository** — files in the File Repository offer a Send-It option.
+- **File upload fields** — a file uploaded to a record's file upload field can be sent from the data entry form.
+- **Export files** — data export files saved in the project can be sent the same way.
+
+You need the matching rights to the file: File Repository access for repository files (including any folder limits), or access to the instrument and record for a file upload field. The form and the two-email model are the same as for home-page uploads.
+
+The project file is not copied or deleted. When the Send-It link expires, only the download link stops working; the file stays in the project.
 
 ---
 
@@ -108,11 +124,13 @@ The full list of blocked extensions is configured at the system level by the RED
 
 # 6. File Expiration and Deletion
 
-Files uploaded via Send-It are stored on the REDCap server temporarily. The sender selects an expiration period of 1–14 days at upload time. After that period:
+Files uploaded from the Send-It page are stored on the REDCap server temporarily. The sender selects an expiration period of 1–14 days at upload time. Until then, each recipient can download the file as often as needed. After that period:
 
-- The file is permanently deleted from the server.
 - Existing download links for that file stop working.
 - Recipients who have not yet downloaded the file will no longer be able to do so.
+- A file uploaded from the Send-It page is permanently deleted from the server.
+
+Files sent from inside a project (Section 4.4) are not deleted: only the link expires, and the file remains in the project.
 
 There is no way to extend the expiration after a file has been uploaded. If a file needs to remain accessible longer, it must be re-uploaded with a new expiration window.
 
@@ -138,15 +156,23 @@ There is no way to extend the expiration after a file has been uploaded. If a fi
 
 **Q: How large can the file be?**
 
-**A:** The maximum file size is 512 MB. Files larger than this cannot be uploaded via Send-It.
+**A:** The maximum file size is set by your institution; the limit is shown on the Send-It page. Files larger than this cannot be uploaded via Send-It.
+
+**Q: Can a recipient download the file more than once?**
+
+**A:** Yes. Recipients can download the file as many times as they need until the link expires.
+
+**Q: Can I send a file that is already in my project?**
+
+**A:** Yes, if Send-It is offered inside projects on your instance. Files in the File Repository, files in file upload fields, and export files can be sent with Send-It if you have the matching rights. The project file is not deleted when the link expires.
 
 **Q: Will I know when recipients download the file?**
 
-**A:** Only if you check the **Receive Confirmation** checkbox before submitting the form. If checked, you will receive an email each time any one of your recipients downloads the file.
+**A:** Only if you check the **Receive Confirmation** checkbox before submitting the form. If checked, you will receive one email per recipient, the first time that recipient downloads the file. Later downloads by the same recipient do not send another email.
 
-**Q: Send-It doesn't appear in my navigation. How do I get access?**
+**Q: Send-It doesn't appear on my home page. How do I get access?**
 
-**A:** Send-It must be enabled at the system level by a REDCap administrator. If you do not see the link, contact your local REDCap support team.
+**A:** Send-It is on by default, but administrators can turn it off or limit it to project files only. Also check that you are looking at the home-page tabs: the Send-It tab is not shown inside project pages. If you still do not see it, contact your local REDCap support team.
 
 ---
 
@@ -160,20 +186,31 @@ There is no way to extend the expiration after a file has been uploaded. If a fi
 
 **Attempting to send executable or script files.** Common file types like `.exe`, `.bat`, `.js`, and `.php` are blocked. If your workflow requires sharing files of this type, you will need to compress them into a `.zip` archive first and confirm that the archive format itself is permitted.
 
-**Assuming Send-It is project-scoped.** Send-It is a system-level tool. It does not require a project and is not linked to any project's data or audit log. Files transferred via Send-It are not stored in any project's File Repository.
+**Assuming home-page Send-It uploads belong to a project.** A file uploaded from the Send-It tab on the home page does not require a project and is not stored in any project's File Repository. Files sent from inside a project (Section 4.4) are different: the file stays in the project, and the send is recorded in that project's Logging.
 
 ---
 
 # 9. Administrator Notes
 
-Send-It is enabled or disabled at the system level in the Control Center under **Modules/Services Configuration**. When enabled, it appears in the navigation for all logged-in REDCap users. There is no per-user or per-project toggle.
+Send-It is configured in the Control Center under **File Upload Settings** (**Enable Send-It** and the Send-It upload maximum file size). It is on by default. Administrators can choose where it is offered:
 
-File upload size limits and blocked file types are configurable at the system level. Defaults are set by Vanderbilt and can be adjusted by system administrators.
+| **Option** | **Where Send-It is offered** |
+|---|---|
+| Disabled | Nowhere |
+| Everywhere (default) | The home-page Send-It tab and project files |
+| Home page only | The home-page Send-It tab only |
+| Inside projects only | Project files only (File Repository, file upload fields, export files) |
+
+There is no per-user or per-project toggle.
+
+The Send-It maximum file size can be set lower than the server's upload limit; if left blank, the server limit applies. Blocked file types are configured on the same page. See [RC-CC-05 — Control Center: File Storage & Upload Settings](RC-CC-05_Control-Center-File-Storage-Settings.md).
+
+> **Institution-specific:** Whether Send-It is offered on the home page, inside projects or both, and the maximum file size, vary by installation. Check with your REDCap administrators.
 
 ---
 
 # 10. Related Articles
 
 - [RC-MSG-01 — REDCap Messenger](RC-MSG-01_REDCap-Messenger.md) (for secure messaging between REDCap users within the platform)
-- [RC-CC-05 — Control Center: File Storage & Upload Settings](RC-CC-05_Control-Center-File-Storage-Settings.md) (for administrator-level file upload configuration)
-- [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (where Send-It is enabled/disabled)
+- [RC-CC-05 — Control Center: File Storage & Upload Settings](RC-CC-05_Control-Center-File-Storage-Settings.md) (File Upload Settings: where Send-It is enabled and its maximum file size is set)
+- [RC-FILE-01 — File Repository](RC-FILE-01_File-Repository.md) (project files that can be sent with Send-It)

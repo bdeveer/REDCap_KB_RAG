@@ -5,13 +5,14 @@ domain: Integration
 applies_to:
 - All REDCap project types
 requires: Any supported version
-verified_against: REDCap v17.3.10 — Data Entry Trigger help text on Project Setup
-  → Additional Customizations captured 2026-09-21; the import exclusion and the POST
-  parameter list verified directly against it
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Data Entry
+  Trigger behaviour checked against source code; pages not re-captured. The help text
+  and POST parameter list were captured from the UI (Project Setup → Additional Customizations,
+  REDCap v17.3.10) on 2026-09-21
 prerequisites:
 - None
-version: '1.1'
-last_updated: 2026-09
+version: '1.2'
+last_updated: 2026-11
 related:
 - id: RC-DE-02
   title: Basic Data Entry
@@ -23,6 +24,10 @@ related:
   title: Data Access Groups
 - id: RC-CC-06
   title: 'Control Center: Modules & Services Configuration'
+- id: RC-RAND-03
+  title: Working with & Managing Randomization
+- id: RC-DDE-01
+  title: Double Data Entry
 tags:
 - integration
 synonyms:
@@ -34,13 +39,14 @@ synonyms:
 - trigger an api call when a survey is submitted
 - where do i enter the data entry trigger url
 - redcap det configuration and behavior
+- does the data entry trigger fire on randomization
 ---
 
 # 1. Overview
 
 The Data Entry Trigger (DET) is an advanced project feature that sends an automatic HTTP POST request to a remote URL every time a record or survey response is created or modified in a REDCap project. Its primary purpose is to notify an external system — in real time — that data has changed, so that the external system can take some action in response. A common use case is triggering a call to the REDCap API from the remote server to retrieve or process the updated data.
 
-**What triggers it:** Any data saved by a REDCap user on a data entry form or survey page. This includes creating a new record, saving an existing instrument, and submitting or partially saving a survey.
+**What triggers it:** Any data saved by a REDCap user on a data entry form or survey page. This includes creating a new record, saving an existing instrument, and submitting or partially saving a survey. It also fires when a record is randomized and when records are merged in a Double Data Entry project. It fires on every save, even if no values changed.
 
 **What does not trigger it:** Data imports — including CSV imports, API imports, and Mobile App imports. The DET fires only on interactive data entry and survey submissions.
 
@@ -56,7 +62,7 @@ A standard web request method in which the sending system (REDCap) transmits a s
 
 **Trigger**
 
-The event that causes REDCap to send the POST request — specifically, saving data on a data entry form or survey in the REDCap interface. The DET fires once per save action.
+The event that causes REDCap to send the POST request — specifically, saving data on a data entry form or survey in the REDCap interface, randomizing a record, or merging records in a Double Data Entry project. The DET fires once per save action, whether or not any values changed.
 
 **Remote URL**
 
@@ -76,7 +82,7 @@ When the DET is triggered by a survey submission (rather than by a staff user en
 
 ## 3.0 System-Level Requirement
 
-The Data Entry Trigger feature must be enabled at the system level by a REDCap administrator before any project can configure it. This is done in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). If the Data Entry Trigger field is not visible in Project Setup → Additional Customizations, the feature may be disabled for your installation.
+The Data Entry Trigger feature is controlled at the system level by a REDCap administrator; it is enabled by default. This is done in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). If the Data Entry Trigger field is not visible in Project Setup → Additional Customizations, the feature may be disabled for your installation.
 
 ## 3.1 Project-Level Setup
 
@@ -84,12 +90,17 @@ The Data Entry Trigger is configured at the project level:
 
 1. Open the project and navigate to **Project Setup**.
 2. Click **Additional Customizations**.
-3. Locate the **Data Entry Trigger** field and enter the full URL of the remote endpoint that should receive the POST request.
-4. Save the settings.
+3. Locate the **Data Entry Trigger** field and enter the URL of the remote endpoint that should receive the POST request. A full URL is normal; a relative URL (one starting with `/`) is also accepted and is treated as a path on the REDCap server itself.
+4. Optionally click the **Test** button next to the field to send a test request to the URL and confirm the endpoint can be reached.
+5. Save the settings.
 
 Once configured, REDCap will send a POST request to that URL automatically after every qualifying save action in the project. No further per-instrument configuration is needed — the DET applies to all instruments and surveys in the project.
 
-> **Note:** If the URL is unreachable or returns an error, REDCap does not retry the request and does not alert the user. It is the responsibility of the receiving server to handle availability and logging.
+The URL is visible to, and can be changed by, anyone with **Project Design and Setup** rights in the project.
+
+**Piping in the URL.** The DET URL supports piping, so values such as `[record-name]` can be placed in the URL. As a privacy best practice, do not pipe identifiers or PHI into the URL: URLs are commonly recorded in web server and proxy logs. Use the POST parameters (and the REDCap API) to identify the record instead.
+
+> **Note:** REDCap waits for the endpoint to answer while the save completes, so a slow endpoint makes the save feel slow to the user. Design the endpoint to respond quickly: accept the request, queue the work, and return a success response. If the URL is unreachable or returns an error, REDCap does not retry the request, does not show an error to the user, and does not record DET calls in the project's Logging. It is the responsibility of the receiving server to handle availability and logging.
 
 ---
 
@@ -111,6 +122,8 @@ REDCap sends the following parameters in each HTTP POST request. Parameters mark
 | `redcap_url` | The base URL of the REDCap installation (the URL of REDCap's home page). Example: `https://your-institution.edu/redcap/` | No |
 | `project_url` | The URL of the project's home page. Example: `https://your-institution.edu/redcap/redcap_vXX.X.X/index.php?pid=XXXX` | No |
 
+> **Note:** When the DET fires because records were merged in a Double Data Entry project, the request does not include the `instrument` or `[instrument]_complete` parameters, because a merge is not tied to a single instrument. The receiving server should not assume these two parameters are always present.
+
 ---
 
 # 5. Security Considerations
@@ -119,7 +132,9 @@ REDCap sends the following parameters in each HTTP POST request. Parameters mark
 
 **Validate the source of incoming requests.** The DET POST request can, in principle, originate from any network actor with knowledge of your endpoint's URL. The receiving server should validate that incoming requests are genuine — for example, by checking the `project_id` and `redcap_url` values against expected values, or by using a shared secret embedded in the endpoint URL.
 
-**Protect the endpoint URL.** The DET URL is visible to anyone with access to the project's Additional Customizations settings, which typically requires administrator-level access. Treat the endpoint URL as sensitive if it contains any embedded secrets or tokens.
+**Protect the endpoint URL.** The DET URL is visible to, and editable by, anyone with Project Design and Setup rights in the project. Treat the endpoint URL as sensitive if it contains any embedded secrets or tokens, and limit Project Design and Setup rights accordingly.
+
+**Keep identifiers out of the URL.** Although the URL supports piping, avoid piping identifiers or PHI into it; rely on the POST parameters instead.
 
 ---
 
@@ -143,7 +158,15 @@ REDCap sends the following parameters in each HTTP POST request. Parameters mark
 
 **Q: What happens if the remote server is unavailable when the DET fires?**
 
-**A:** REDCap sends the POST request and does not wait for a successful response. If the remote server is down or returns an error, the request is lost — REDCap does not queue or retry it. There is also no error displayed to the REDCap user. Logging and retry logic must be implemented on the receiving server side.
+**A:** REDCap waits for the endpoint to answer while the save completes, so the endpoint should respond quickly (accept the request, queue the work, return success). If the remote server is down or returns an error, the request is lost — REDCap does not queue or retry it. There is also no error displayed to the REDCap user, and DET calls are not recorded in the project's Logging. Logging and retry logic must be implemented on the receiving server side.
+
+**Q: Does the DET fire when a record is randomized or when Double Data Entry records are merged?**
+
+**A:** Yes, both fire the DET. A Double Data Entry merge sends the request without the `instrument` and `[instrument]_complete` parameters.
+
+**Q: Will the DET fire if a user clicks Save without changing anything?**
+
+**A:** Yes. The DET fires on every save, even when no values changed. If your integration should only act on real changes, compare the record's current values with what you last processed.
 
 **Q: Can I configure more than one DET URL for a project?**
 
@@ -155,11 +178,13 @@ REDCap sends the following parameters in each HTTP POST request. Parameters mark
 
 **Expecting the DET to fire on imports.** A common misunderstanding is that the DET will fire on all data changes, including API and CSV imports. It only fires on interactive saves via the REDCap interface. If your integration depends on knowing about imported data, the DET alone is insufficient — consider polling the REDCap API on a schedule instead.
 
-**Not handling missing conditional parameters.** The `redcap_event_name`, `redcap_data_access_group`, `redcap_repeat_instance`, and `redcap_repeat_instrument` parameters are not always present. Code that expects them unconditionally will fail when they are absent. Always check for the presence of a parameter before using its value.
+**Not handling missing conditional parameters.** The `redcap_event_name`, `redcap_data_access_group`, `redcap_repeat_instance`, and `redcap_repeat_instrument` parameters are not always present, and a Double Data Entry merge also omits `instrument` and `[instrument]_complete`. Code that expects them unconditionally will fail when they are absent. Always check for the presence of a parameter before using its value.
 
 **Using an HTTP (non-SSL) URL with identifiable record IDs.** If the Record ID field contains any personally identifiable or sensitive value and the DET URL is HTTP rather than HTTPS, that value is transmitted unencrypted over the network with every save. Always use HTTPS when record identifiers could be considered sensitive.
 
-**Assuming REDCap will retry on failure.** REDCap makes one attempt to deliver the POST request. If the receiving server is unavailable, the notification is lost with no retry and no alert to the user or administrator. Design the receiving endpoint to be robust and implement your own logging.
+**Assuming REDCap will retry on failure.** REDCap does not retry a failed delivery. If the receiving server is unavailable, the notification is lost with no retry and no alert to the user or administrator. Design the receiving endpoint to be robust and implement your own logging.
+
+**Doing slow work before responding.** REDCap waits for the endpoint's answer while the save completes. An endpoint that does all its processing before responding makes every save slow for the person entering data. Accept the request, queue the work, and return success right away.
 
 **Confusing `instrument` with the instrument's label.** The `instrument` parameter contains the instrument's unique variable name (as found in column B of the data dictionary), not its human-readable label. These are often different, especially if the instrument was renamed after creation.
 
@@ -172,3 +197,5 @@ REDCap sends the following parameters in each HTTP POST request. Parameters mark
 - [RC-LONG-02 — Repeated Instruments & Events Setup](RC-LONG-02_Repeated-Instruments-and-Events-Setup.md) (required reading if your project uses repeating elements; explains `redcap_repeat_instance` and `redcap_repeat_instrument` context)
 - [RC-DAG-01 — Data Access Groups](RC-DAG-01_Data-Access-Groups.md) (explains `redcap_data_access_group` and how DAGs are assigned to records)
 - [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (system-level Data Entry Trigger enable/disable)
+- [RC-RAND-03 — Working with & Managing Randomization](RC-RAND-03_Working-with-Randomization.md) (randomizing a record fires the DET)
+- [RC-DDE-01 — Double Data Entry](RC-DDE-01_Double-Data-Entry.md) (merging records fires the DET without instrument parameters)

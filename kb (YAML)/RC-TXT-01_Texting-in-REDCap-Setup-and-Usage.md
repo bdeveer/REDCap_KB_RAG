@@ -3,15 +3,17 @@ id: RC-TXT-01
 title: 'Texting in REDCap: Setup and Usage'
 domain: Texting (SMS)
 applies_to:
-- Projects with surveys enabled
-- requires Twilio or Mosio configured at the system level
+- Projects that send survey invitations or Alerts & Notifications by text or voice
+  call (surveys are not needed for Alerts-only texting)
+- Twilio or Mosio must be made available by your administrator, and the provider credentials
+  are entered per project
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Texting
+  (Twilio/Mosio) project-level behaviour checked against source code; pages not re-captured
 prerequisites:
 - RC-SURV-01 — Surveys – Basics
-version: '1.0'
-last_updated: '2026'
+version: '1.1'
+last_updated: 2026-11
 related:
 - id: RC-SURV-05
   title: Participant List & Manual Survey Invitations
@@ -82,15 +84,19 @@ A condition that occurs when a participant has more than one active survey invit
 
 ## 3.1 Is texting available in your installation?
 
-Texting must be enabled at the system level before any project can use it (both providers are enabled on a fresh install, but your administrators may have turned them off or restricted them). Administrators enable Twilio and/or Mosio and set access control in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)** and **[RC-TXT-02 — Texting: Administrator Setup](RC-TXT-02_Texting-Administrator-Setup.md)** for the full admin setup process). The provider credentials themselves are entered per project, in Project Setup. Navigate to **Project Setup** and look for Twilio or Mosio in the list of optional project features. If neither appears, contact your REDCap support team. Your institution may have texting enabled but restricted to administrator-only setup — in that case, the "Enable" button will be visible but greyed out, or hidden entirely.
+Texting must be enabled at the system level before any project can use it (both providers are enabled on a fresh install, but your administrators may have turned them off or restricted them). Administrators enable Twilio and/or Mosio and set access control in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)** and **[RC-TXT-02 — Texting: Administrator Setup](RC-TXT-02_Texting-Administrator-Setup.md)** for the full admin setup process). The provider credentials themselves are entered per project, in Project Setup. Navigate to **Project Setup** and look for **Twilio SMS and Voice Call services for surveys and alerts** or **Mosio SMS services for surveys and alerts** in the list of optional modules. If neither appears, contact your REDCap support team. Your institution may have texting enabled but restricted to administrator-only setup — in that case, the "Enable" button will be visible but greyed out, or hidden entirely.
 
 > **Institution-specific:** Texting provider availability (Twilio, Mosio, or both) and permission levels vary by installation. Contact your REDCap administrator to confirm which providers are enabled at your institution and what access level is required to enable them on a project.
 
-## 3.2 Budget and cost
+## 3.2 Set up texting before moving to Production
+
+Once a project is in Production, users who are not administrators can no longer click **Enable** or **Modify** for Twilio or Mosio — only an administrator can turn texting on or change the provider credentials. **Configure settings** still works for project users. Enable and configure texting while the project is in Development, or ask your administrator to do it after the move.
+
+## 3.3 Budget and cost
 
 Both Twilio and Mosio are commercial services that charge per message. Costs are typically fractions of a cent per message, but large studies with frequent touchpoints can accumulate significant charges. Email and MyCap push notifications do not carry per-message costs. Confirm your study's budget before enabling texting.
 
-## 3.3 Regulatory compliance
+## 3.4 Regulatory compliance
 
 Before using texting for research recruitment or data collection:
 
@@ -98,7 +104,7 @@ Before using texting for research recruitment or data collection:
 - **Follow provider requirements.** Both Twilio and Mosio require users to comply with applicable anti-spam laws (e.g., TCPA in the US). Each provider has its own onboarding documentation describing these requirements.
 - **Inform participants in advance.** Modern smartphones filter texts from unknown numbers. Let participants know what number to expect contact from so they can add it to their contacts or safe-sender list.
 
-## 3.4 Prepare a phone variable (recommended)
+## 3.5 Prepare a phone variable (recommended)
 
 If you plan to send ASI invitations or alerts to participant phone numbers, create a dedicated phone variable in your instrument before enabling texting:
 
@@ -108,27 +114,35 @@ If you plan to send ASI invitations or alerts to participant phone numbers, crea
 
 A phone variable is not required for public survey link invitations or hard-coded alert phone numbers, but it is essential for record-based texting.
 
+> **Note:** REDCap dials numbers in international format. A 10-digit number in North American style gets +1 added automatically, so store any number outside the US and Canada with its country code.
+
 ---
 
 # 4. Enabling and Configuring Twilio
 
 ## 4.1 Enable Twilio in Project Setup
 
-1. In **Project Setup**, locate "Twilio SMS and Voice Call Services" in the list of optional features.
+1. In **Project Setup**, locate **Twilio SMS and Voice Call services for surveys and alerts** in the list of optional modules.
 2. Click **Enable**. The status text turns green when enabled.
-3. A credentials popup appears. Set the **Twilio SMS and Voice Services** dropdown to **Enabled**.
-4. Enter your **Twilio Account SID**, **Twilio Auth Token**, and **Twilio phone number** in the corresponding fields. These are found in your Twilio account dashboard.
+3. A credentials popup appears. Set the **Twilio SMS and Voice Call services** dropdown to **Enabled**.
+4. Enter your **Twilio Account SID**, **Twilio Auth Token**, and **Twilio phone number** in the corresponding fields. These are found in your Twilio account dashboard. The phone number must belong to that Twilio account.
 5. Optionally enter a **Twilio Alphanumeric Sender ID** — this replaces the numeric phone number with a text label in the sender field on compatible carriers.
 6. Click **Save**.
 
-> **Note:** You can only have one provider (Twilio or Mosio) active in a project at a time. Enabling one disables the other.
+If you save without a phone number (or sender ID), Twilio stays disabled for the project. A Twilio phone number that is already used by another REDCap project — including one with a pending request — is rejected; each project needs its own number.
+
+> **Note:** An alphanumeric sender ID is not available for US numbers. When a project uses one, the voice call options and SMS conversation are not available.
+
+> **Note:** You can only have one provider (Twilio or Mosio) active in a project at a time. Enabling one does not switch the other off — instead, the other provider's **Enable** button is greyed out until you disable the active one.
+
+> **Pro tip:** REDCap recommends turning off Twilio's **Request Inspector** in your Twilio account, so that message content is not kept in Twilio's request logs.
 
 ## 4.2 Configure Twilio settings
 
-After enabling, a new **"Twilio SMS and Voice Call Services"** item appears in Project Setup. Click **Configure settings**.
+After enabling, a **"Twilio SMS and Voice Call services"** step appears in the Project Setup checklist. Click **Configure settings**.
 
-**Language and gender used for voice calls**
-Sets the voice used for any automated voice call surveys. Available in multiple languages and male/female varieties. Only relevant if you plan to use voice call invitations.
+**Voice call language**
+Sets the language used for any automated voice call surveys. Each language has one fixed voice — you choose a language, not a voice gender. Only relevant if you plan to use voice call invitations.
 
 **Project feature**
 Controls which parts of the project can use texting. Options:
@@ -142,19 +156,19 @@ Controls which parts of the project can use texting. Options:
 Enabling a feature here does not automatically configure it — you must still set up individual ASIs or alerts to use texting.
 
 **Choose survey invitation types to use**
-Defines which delivery formats are available. Options:
+Defines which delivery formats are available. None is ticked by default; when surveys are in scope (the project feature includes surveys), you must tick at least one. Options:
 
-- **Survey as a webpage** (default, recommended) — sends a survey link via text. The link opens a secure HTTPS connection. This is the safest option because the survey data is encrypted in transit even though the text message itself is not.
+- **Survey as a webpage** (recommended) — sends a survey link via text. The link opens a secure HTTPS connection. This is the safest option because the survey data is encrypted in transit even though the text message itself is not.
 - **Survey as a voice call** — Twilio calls the participant and reads survey questions aloud. Three sub-options control who initiates the call:
   - *Initiate survey as voice call* — Twilio calls the participant directly.
   - *Send SMS to take survey as voice call (respondent makes call)* — participant calls back.
   - *Send SMS to take survey as voice call (respondent receives call when replying via SMS)* — voice call starts when participant texts back.
-- **Survey as an SMS conversation** — REDCap administers the survey interactively via text message exchange. Requires administrator activation (hard-coded in REDCap). Carries privacy risk due to unencrypted transmission.
+- **Survey as an SMS conversation** — REDCap administers the survey interactively via text message exchange. Carries privacy risk due to unencrypted transmission. This option cannot be switched on until a REDCap administrator has enabled SMS conversation for the project: if it has not been enabled, ticking **Initiate survey as SMS conversation** shows a "Cannot enable SMS conversation option" message and the box is unticked again. Ask your administrator.
 
 Multiple types can be enabled simultaneously.
 
 **Choose the default invitation preference for new survey participants**
-Sets the default contact method for new records. Must match one of the enabled invitation types above — selecting a type that is not enabled will cause an error when invitations are sent.
+Sets the default contact method for new records (default: **Email**). It applies only to records created after you set it. It must match one of the enabled invitation types above — REDCap blocks the save if you pick a type that is not enabled.
 
 **Control each participant's invitation preference using a multiple choice field**
 Designates a dropdown or radio variable in your project as the per-record contact preference field. REDCap overrides the default invitation preference for any record where this field is filled in. The variable's coded values must match REDCap's expected option codes (e.g., `EMAIL`, `SMS_INVITE_WEB`).
@@ -163,10 +177,10 @@ Designates a dropdown or radio variable in your project as the per-record contac
 Assigns a specific phone variable from your project as the source of participant phone numbers. The variable must have Phone Number validation (or integer validation). Optional but recommended if phone numbers are part of your dataset.
 
 **Automatically append response instructions to questions?**
-When enabled, REDCap adds brief instructions to SMS or voice prompts (e.g., how to answer a multiple-choice question in an SMS conversation). Recommended to test both settings with your survey before going live.
+When enabled (default: **Yes**), REDCap adds brief instructions to SMS or voice prompts (e.g., how to answer a multiple-choice question in an SMS conversation). Recommended to test both settings with your survey before going live.
 
 **Behavior for overlapping SMS invitations**
-Controls what happens when a participant receives a second invitation before completing the first. Options:
+Controls what happens when a participant receives a second invitation before completing the first (default: **Allow participant to choose**). The setting is greyed out unless the project has more than one survey, or is longitudinal with surveys. Options:
 
 | Option | Best for |
 |---|---|
@@ -178,36 +192,40 @@ Controls what happens when a participant receives a second invitation before com
 
 Next to "Configure settings," the **Analyze surveys for SMS & Voice Calls** button checks your enabled surveys for compatibility with SMS conversation or voice call delivery. It flags variable types that cannot be transmitted in those formats (e.g., file upload fields). Fix any flagged issues in the Online Designer before going live.
 
+> **Note:** Action tags, Field Embedding and Survey Login are not supported on surveys taken as an SMS conversation or voice call. Design those surveys without them, or send a survey link instead.
+
 ---
 
 # 5. Enabling and Configuring Mosio
 
 ## 5.1 Enable Mosio in Project Setup
 
-1. In **Project Setup**, locate "Mosio Two-Way Text Messaging (SMS) Services."
+1. In **Project Setup**, locate **Mosio SMS services for surveys and alerts** in the list of optional modules.
 2. Click **Enable**. A credentials popup appears.
 3. Set the **Mosio SMS Services** dropdown to **Enabled**.
 4. Enter your **Mosio API Key** in the corresponding field. This is found in your Mosio account dashboard.
-5. Click **Save**.s
+5. Click **Save**.
+
+A Mosio API key that is already used by another REDCap project — including one with a pending request — is rejected; each project needs its own key.
 
 > **Note:** Mosio is only available in the US and Canada. If your study contacts participants in other countries, use Twilio instead.
 If you need help with the mosio part specifically, check out their website here: [Mosio](https://www.mosio.com/redcap/)
 
 ## 5.2 Configure Mosio settings
 
-After enabling, click **Configure settings** under "Mosio Two-Way Text Messaging (SMS) Services."
+After enabling, click **Configure settings** under the **Mosio Two-Way Text Messaging (SMS) Services** step in the Project Setup checklist.
 
 **Project feature**
 Same as Twilio — controls whether texting is enabled for Surveys/ASIs, Alerts & Notifications, or both.
 
 **Choose survey invitation types to use**
-Mosio supports two options:
+Mosio supports two options. As with Twilio, none is ticked by default and at least one must be ticked when surveys are in scope:
 
-- **Survey as a webpage** (default, recommended) — sends a survey link via text.
-- **Survey as an SMS conversation** — interactive back-and-forth survey. Requires administrator activation. If your Mosio account is on a two-way plan, you must also enable this feature in the Mosio dashboard. On a one-way plan, it is enabled automatically.
+- **Survey as a webpage** (recommended) — sends a survey link via text.
+- **Survey as an SMS conversation** — interactive back-and-forth survey. Cannot be switched on until a REDCap administrator has enabled SMS conversation (otherwise you see the "Cannot enable SMS conversation option" message and the box is unticked). If your Mosio account is on a two-way plan, you must also enable this feature in the Mosio dashboard. On a one-way plan, it is enabled automatically.
 
 **Choose the default invitation preference for new survey participants**
-Sets the default contact method. Options with Mosio are email, SMS with a survey link, or SMS conversation. Must match an enabled invitation type.
+Sets the default contact method (default: **Email**) for records created after it is set. Options with Mosio are email, SMS with a survey link, or SMS conversation. Must match an enabled invitation type — REDCap blocks the save otherwise.
 
 **Control each participant's invitation preference using a multiple choice field**
 Same as Twilio — designates a dropdown or radio variable as the per-record contact preference field.
@@ -216,14 +234,14 @@ Same as Twilio — designates a dropdown or radio variable as the per-record con
 Same as Twilio — assigns a phone variable as the source of participant phone numbers.
 
 **Automatically append response instructions to questions?**
-Same as Twilio.
+Same as Twilio (default: **Yes**).
 
 **Behavior for overlapping SMS invitations**
-Same options as Twilio — most recent, in-order, or participant's choice.
+Same options and default as Twilio — most recent, in-order, or participant's choice — and likewise greyed out unless the project has more than one survey or is longitudinal with surveys.
 
 ## 5.3 Analyze surveys for SMS (Mosio)
 
-The **Analyze surveys for SMS** button checks your enabled surveys for compatibility with SMS conversation delivery. Flags file upload fields and other variable types that cannot be used in SMS conversations.
+The **Analyze surveys for SMS** button checks your enabled surveys for compatibility with SMS conversation delivery. Flags file upload fields and other variable types that cannot be used in SMS conversations. Action tags, Field Embedding and Survey Login are not supported in SMS conversations.
 
 ---
 
@@ -233,33 +251,33 @@ After configuring Twilio or Mosio, texting capabilities appear in three places: 
 
 ## 6.1 Survey Distribution Tools — Public Survey Link
 
-The public survey link page gains an **"Invite participant via SMS"** button. Clicking it opens a popup where you specify:
+The public survey link page gains an **Invite participants via Voice Call or SMS** button (Twilio) or an **Invite participants via SMS** button (Mosio). Clicking it opens a popup where you specify:
 
 - **Phone numbers** — enter one number per line. Numbers are not associated with any record; a record is only created if the participant responds.
 - **Invitation type** — choices are determined by your configuration.
 - **Message text** — enter your SMS message in the "Enter custom SMS message" box. If you are sending a survey link, include `[survey-url]` or `[survey-link]` in the message body — without it, the recipient has no link to click.
 
-> **Note:** REDCap sends one SMS at a time (not in batches). Large sends take proportionally longer than email sends, which go out in batches of 20.
+> **Note:** This popup sends to the numbers one at a time, so a long list takes a while to finish.
 
 ## 6.2 Survey Distribution Tools — Participant List
 
 With texting enabled, the participant list gains phone number and invitation preference columns. When adding participants:
 
-- A **phone number** field appears alongside the email field. At least one contact method (email or phone) is required.
+- Enter participants one per line in the format **email, phone, identifier**. At least one contact method (email or phone) is required.
 - A **default invitation preference** option is available for the batch being added.
 
 When composing survey invitations from the participant list, you must now specify an invitation type in addition to the standard scheduling options.
 
-> **Note:** REDCap ignores the subject line for text and voice call invitations. For voice call invitations, REDCap also ignores the message body — the survey content itself becomes the voice call script.
+> **Note:** The **Subject** box stays visible, with a note that the subject is not used in SMS and voice call invitations. For voice call invitations, REDCap also ignores the message body — the survey content itself becomes the voice call script.
 
 ## 6.3 Automated Survey Invitations (ASIs)
 
 Texting adds an **invitation type** step to the ASI setup wizard. Before setting up an ASI for texting:
 
 - Confirm that a phone variable is defined in your project **or** that participants have been added through the participant list with a phone number. Without a phone number source, REDCap cannot deliver the message.
-- If you select "Participant's preference" as the invitation type, you must have configured both the default invitation preference and the invitation preference field in your Twilio/Mosio settings — otherwise REDCap cannot determine how to contact each participant.
+- **Use participant's preference** works even without an invitation preference field. A record with no preference falls back to **Email**. The project's default invitation preference is only stored for records created after it was set, so older records fall back to Email unless their preference is filled in.
 
-The remaining ASI steps work identically to email ASI setup, with minor variations depending on invitation type (e.g., no subject line field for SMS conversation invitations).
+The remaining ASI steps work identically to email ASI setup. The **Subject** box stays visible, with a note that the subject is not used in SMS and voice call invitations.
 
 For ASI setup beyond invitation type, see [RC-SURV-06 — Automated Survey Invitations (ASI)](RC-SURV-06_Automated-Survey-Invitations.md) — Automated Survey Invitations.
 
@@ -275,18 +293,28 @@ Texting adds an **Alert Type** selector to Step 3 of the alert setup. The availa
 
 Alert types are mutually exclusive per alert — to send the same alert via both SMS and email, duplicate the alert and select a different type for the copy.
 
+> **Note:** If the project feature setting is later changed so it no longer includes Alerts & Notifications, existing SMS and voice call alerts are sent as email instead.
+
 **Defining phone numbers for an alert**
 
-Two methods are available and can be combined in a single alert:
+The **Recipient phone number(s):** field offers two methods, which can be combined in a single alert:
 
-- **Variable-based** — select one or more phone variables from the "select recipients" dropdown. If a participant was added through the participant list with a phone number (not a phone variable), select "survey participant" to use that number. REDCap texts the phone number(s) stored in the selected variable(s) for each triggered record.
-- **Hard-coded** — type one or more phone numbers directly into the number field, separated by semicolons. REDCap texts these numbers every time the alert fires, regardless of which record triggered it. Useful for notifying study team members.
+- **Select from the list** — a multi-select list containing **Survey Participant** (shown if surveys are enabled; uses the phone number stored for the participant, such as one added through the participant list), project users' phone numbers, and the project's phone and integer fields. REDCap texts the phone number(s) stored in the selected variable(s) for each triggered record.
+- **Hard-coded** — type one or more phone numbers directly, separated by semicolons. REDCap texts these numbers every time the alert fires, regardless of which record triggered it. Useful for notifying study team members.
+
+> **Note:** Both options are allowed by default, but an administrator can stop non-admin users from choosing phone fields or typing phone numbers in alerts. If either option is missing, ask your administrator.
 
 > **Note:** A hard-coded alert that fires 100 times sends 100 text messages to the same number — charges accumulate accordingly. Use conditional logic in the alert trigger to limit unwanted fires.
 
 > **Pro tip:** Combining variable-based and hard-coded recipients in the same alert lets you simultaneously text a participant at their stored number and copy a fixed study team contact.
 
 For alert setup beyond Step 3, see [RC-ALERT-01 — Alerts & Notifications: Setup](RC-ALERT-01_Alerts-and-Notifications-Setup.md) — Alerts and Notifications Setup.
+
+## 6.5 How REDCap prepares text messages
+
+- **Formatting is removed.** Text messages are plain text: HTML formatting is stripped and links become plain URLs.
+- **Long messages are split.** REDCap splits a message into separate texts at about 1,590 characters (the carrier may also split it into 160-character segments — see Best Practices).
+- **Sent texts are logged.** Sent SMS messages appear in **Email Logging**, alongside emails.
 
 ---
 
@@ -311,16 +339,16 @@ For alert setup beyond Step 3, see [RC-ALERT-01 — Alerts & Notifications: Setu
 # 8. Common Questions
 
 **Q: Can I use both Twilio and Mosio in the same project?**
-No. Only one provider can be active per project at a time. If your institution has both available, you must choose one when enabling texting in Project Setup.
+No. Only one provider can be active per project at a time. While one is enabled, the other provider's **Enable** button is greyed out; disable the active provider first if you want to switch.
 
 **Q: Do public survey link SMS invitations create a record?**
-No. Sending a text via the public survey link's "Invite participant via SMS" button does not create a record. A record is created only when the participant responds to the survey.
+No. Sending a text via the public survey link's **Invite participants via SMS** (Mosio) or **Invite participants via Voice Call or SMS** (Twilio) button does not create a record. A record is created only when the participant responds to the survey.
 
 **Q: Can I enable SMS conversations without administrator involvement?**
-No. SMS conversation mode must be enabled by a REDCap administrator regardless of your user rights. This is hard-coded in REDCap because of the privacy implications of unencrypted text transmission.
+No. The SMS conversation option cannot be switched on until a REDCap administrator has enabled it, regardless of your user rights. If you tick it before that, REDCap shows a "Cannot enable SMS conversation option" message and unticks the box. Ask your administrator.
 
 **Q: What happens if a participant doesn't have a phone number in REDCap when an ASI fires?**
-REDCap skips the invitation for that record. No text is sent and no error is logged in the participant's record. If phone numbers are collected later, REDCap does not retroactively send missed invitations.
+No text is sent. No error appears on the record itself, but the **Survey Invitation Log** shows that the invitation did not send because no phone number was found. If phone numbers are collected later, REDCap does not retroactively send missed invitations.
 
 **Q: Can I send a text to a participant and an email to myself with the same alert?**
 Not with a single alert. Duplicate the alert, set one copy to SMS (recipient = participant phone variable) and the other to email (recipient = your email). Both will fire on the same trigger conditions.
@@ -331,30 +359,42 @@ Yes — piping is supported in ASI and alert message bodies. Use it only for non
 **Q: What if Twilio or Mosio is not visible in my Project Setup page?**
 It has not been enabled for your installation or your administrator has restricted setup to admins only. Contact your REDCap support team. See [RC-TXT-02 — Texting: Administrator Setup](RC-TXT-02_Texting-Administrator-Setup.md) for how administrators control provider visibility.
 
+**Q: Why can't I click Enable or Modify for Twilio or Mosio?**
+If the project is in Production, only an administrator can enable texting or change its credentials; **Configure settings** still works. If the button is greyed out in Development, the other provider may already be enabled, or your administrator may have restricted setup to admins.
+
+**Q: Can two projects share the same Twilio number or Mosio API key?**
+No. A Twilio phone number or Mosio API key already used by another project (including one with a pending request) is rejected. Each project needs its own.
+
 **Q: Does voice call work with Mosio?**
 No. Voice calls are a Twilio-exclusive feature. If you need voice call survey delivery, you must use Twilio.
 
 **Q: Can I text international phone numbers?**
-With Twilio, yes — provided the appropriate country phone validation type is enabled in your REDCap installation and you have a Twilio number configured for that country's format. Mosio is limited to the US and Canada.
+With Twilio, yes — provided the appropriate country phone validation type is enabled in your REDCap installation and you have a Twilio number configured for that country's format. Store the numbers with their country code: REDCap adds +1 to any 10-digit North American-style number. Mosio is limited to the US and Canada.
 
 **Q: What does "overlapping SMS invitations" mean and which option should I choose?**
-Overlapping invitations occur when a participant receives a second invitation before completing the first. Use "most recent only" for high-frequency surveys where only the latest matters; use "in-order" when survey results depend on each other; use "participant's choice" when survey completion order is flexible.
+Overlapping invitations occur when a participant receives a second invitation before completing the first. Use "most recent only" for high-frequency surveys where only the latest matters; use "in-order" when survey results depend on each other; use "participant's choice" when survey completion order is flexible. The setting is greyed out unless the project has more than one survey or is longitudinal with surveys.
 
 ---
 
 # 9. Common Mistakes & Gotchas
 
-**Forgetting to include a survey link smart variable.** When sending a survey-as-webpage invitation, the message body must contain `[survey-url]` or `[survey-link]`. If omitted, participants receive a text message with no link and cannot access the survey. REDCap does not warn you about this at send time.
+**Forgetting to include a survey link smart variable.** When sending a survey-as-webpage invitation, the message body must contain `[survey-url]` or `[survey-link]`. If omitted, participants receive a text message with no link and cannot access the survey. REDCap offers to add the survey link if your message has none, but it will not stop you sending without one.
 
-**Selecting a default invitation preference that conflicts with enabled invitation types.** If you set the default invitation preference to "SMS invitation (contains survey link)" but have not enabled "Survey as a webpage" in the invitation types setting, REDCap will generate an error. The default invitation preference must match one of the enabled types.
+**Selecting a default invitation preference that conflicts with enabled invitation types.** If you set the default invitation preference to "SMS invitation (contains survey link)" but have not enabled "Survey as a webpage" in the invitation types setting, REDCap blocks the save of the settings. The default invitation preference must match one of the enabled types.
 
-**Using SMS conversation without confirming administrator activation.** The SMS conversation option appears in the configuration menus regardless of whether an administrator has enabled it. If it has not been activated by an administrator, invitations set to SMS conversation will fail silently or error out at send time.
+**Trying to switch on SMS conversation before an administrator has enabled it.** The SMS conversation option cannot be switched on until a REDCap administrator enables it. Ticking it beforehand shows a "Cannot enable SMS conversation option" message and the box is unticked again. Ask your administrator to enable it.
 
-**Not setting up a phone variable before enabling ASI texting.** If you configure an ASI to send text invitations but no phone variable is defined (and participants were not added to the participant list with a phone number), REDCap has no number to text. The invitation will not be sent and no error appears in the record.
+**Not setting up a phone variable before enabling ASI texting.** If you configure an ASI to send text invitations but no phone variable is defined (and participants were not added to the participant list with a phone number), REDCap has no number to text. The invitation is not sent; no error appears on the record, but the **Survey Invitation Log** shows that it did not send because no phone number was found.
+
+**Moving to Production before setting up texting.** In Production, non-admin users cannot Enable or Modify Twilio or Mosio. Set texting up in Development, or ask your administrator.
+
+**Storing non-US/Canada numbers without a country code.** REDCap dials in international format and adds +1 to 10-digit North American-style numbers. Store other numbers with their country code.
 
 **Hard-coded alert phone numbers accumulating unintended charges.** An alert with a hard-coded phone number fires a text to that number every single time the alert is triggered. In a large project, an alert that fires on every form save can send hundreds or thousands of texts. Confirm your trigger logic carefully and consider budget limits before using hard-coded numbers in frequent alerts.
 
-**Expecting the subject line to appear in text invitations.** REDCap ignores the subject line field for SMS and voice call invitations. Any content placed in the subject line will not be transmitted. For voice calls, REDCap also ignores the message body — only the survey content is read aloud.
+**Changing the project feature setting with SMS alerts in place.** If the setting no longer includes Alerts & Notifications, existing SMS and voice call alerts go out as email instead.
+
+**Expecting the subject line to appear in text invitations.** The **Subject** box stays visible, with a note that the subject is not used in SMS and voice call invitations. Any content placed in it will not be transmitted. For voice calls, REDCap also ignores the message body — only the survey content is read aloud.
 
 ---
 
