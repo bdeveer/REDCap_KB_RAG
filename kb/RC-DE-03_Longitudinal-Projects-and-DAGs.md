@@ -7,10 +7,10 @@
 | **Domain** | Data Entry |
 | **Applies To** | REDCap projects with Longitudinal mode or Data Access Groups enabled |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — DAG behaviour checked against source code; pages not re-captured |
 | **Prerequisite** | [RC-DE-01 — Record Creation & the Record Home Page](RC-DE-01_Record-Creation-and-Record-Home-Page.md); [RC-DE-02 — Basic Data Entry](RC-DE-02_Basic-Data-Entry.md) |
-| **Version** | 2.0 |
-| **Last Updated** | 2026-05-11 |
+| **Version** | 2.1 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md); [RC-DE-10 — Longitudinal & Repeated Data Entry](RC-DE-10_Longitudinal-and-Repeated-Data-Entry.md); [RC-NAV-REC-02 — Longitudinal Mode & Arms](RC-NAV-REC-02_Longitudinal-Mode-and-Arms.md); [RC-NAV-REC-04 — Record Status Dashboard & Other Record Links](RC-NAV-REC-04_Record-Status-Dashboard-and-Links.md); [RC-DAG-01 — Data Access Groups](RC-DAG-01_Data-Access-Groups.md) |
 | **Synonyms** | how does data entry work in a longitudinal project; data entry with events and arms; how do data access groups change data entry; overview of longitudinal and dag data entry; which article covers longitudinal data entry; entering data across multiple events; data entry differences with dags enabled; longitudinal versus standard data entry |
@@ -27,9 +27,9 @@ Two optional project features significantly affect how data entry works in REDCa
 
 **Longitudinal mode** allows the same instrument to be reused across multiple timepoints (events) within a record. The Record Home Page changes from a simple list to a grid where rows are instruments and columns are events. Each cell in the grid is an independent data entry. → Full coverage: **[RC-DE-10 — Longitudinal & Repeated Data Entry](RC-DE-10_Longitudinal-and-Repeated-Data-Entry.md)**
 
-**Data Access Groups (DAGs)** partition records into named subsets — typically one per study site or department. When DAGs are enabled, you can only see and create records within your own group. Records from other DAGs are invisible to you. → Full coverage: **[RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md)
+**Data Access Groups (DAGs)** partition records into named subsets — typically one per study site or department. When DAGs are enabled and you are assigned to a DAG, you can only see and create records within your own group. Records from other DAGs, and records not assigned to any DAG, are invisible to you. Users with no DAG assignment (and REDCap administrators) see all records. → Full coverage: **[RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md)**
 
-These features are independent — a project can use one, both, or neither. When both are active, longitudinal mode changes the record layout while DAGs filter which records you can see. They do not interfere with each other.
+These features are independent — a project can use one, both, or neither. When both are active, longitudinal mode changes the record layout while DAGs filter which records you can see. They do not interfere with each other. The one place they meet is record auto-numbering: the next record ID is based on the highest existing ID across all arms, and for a DAG-assigned user it also carries the DAG's numeric prefix (for example `98-1`). See [RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md).
 
 ---
 

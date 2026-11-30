@@ -5,13 +5,13 @@ domain: Data Entry
 applies_to:
 - REDCap projects with Longitudinal mode or Data Access Groups enabled
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — DAG behaviour
+  checked against source code; pages not re-captured
 prerequisites:
 - RC-DE-01 — Record Creation & the Record Home Page
 - RC-DE-02 — Basic Data Entry
-version: '2.0'
-last_updated: '2026-05-11'
+version: '2.1'
+last_updated: 2026-11
 related:
 - id: RC-DE-09
   title: Data Entry with Data Access Groups
@@ -46,9 +46,9 @@ Two optional project features significantly affect how data entry works in REDCa
 
 **Longitudinal mode** allows the same instrument to be reused across multiple timepoints (events) within a record. The Record Home Page changes from a simple list to a grid where rows are instruments and columns are events. Each cell in the grid is an independent data entry. → Full coverage: **[RC-DE-10 — Longitudinal & Repeated Data Entry](RC-DE-10_Longitudinal-and-Repeated-Data-Entry.md)**
 
-**Data Access Groups (DAGs)** partition records into named subsets — typically one per study site or department. When DAGs are enabled, you can only see and create records within your own group. Records from other DAGs are invisible to you. → Full coverage: **[RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md)
+**Data Access Groups (DAGs)** partition records into named subsets — typically one per study site or department. When DAGs are enabled and you are assigned to a DAG, you can only see and create records within your own group. Records from other DAGs, and records not assigned to any DAG, are invisible to you. Users with no DAG assignment (and REDCap administrators) see all records. → Full coverage: **[RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md)**
 
-These features are independent — a project can use one, both, or neither. When both are active, longitudinal mode changes the record layout while DAGs filter which records you can see. They do not interfere with each other.
+These features are independent — a project can use one, both, or neither. When both are active, longitudinal mode changes the record layout while DAGs filter which records you can see. They do not interfere with each other. The one place they meet is record auto-numbering: the next record ID is based on the highest existing ID across all arms, and for a DAG-assigned user it also carries the DAG's numeric prefix (for example `98-1`). See [RC-DE-09 — Data Entry with Data Access Groups](RC-DE-09_Data-Entry-with-DAGs.md).
 
 ---
 

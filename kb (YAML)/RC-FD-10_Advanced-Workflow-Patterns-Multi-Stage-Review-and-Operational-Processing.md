@@ -7,12 +7,13 @@ applies_to:
 - surveys enabled
 - Project Design and Setup rights
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — REDCap
+  behaviour checked against source code; design advice not re-reviewed; pages not
+  re-captured
 prerequisites:
 - 'RC-FD-09 — Field Embedding: Advanced Layout Patterns & Workflow Design'
-version: '1.1'
-last_updated: '2026-04-28'
+version: '1.2'
+last_updated: 2026-11
 related:
 - id: RC-FD-09
   title: 'Field Embedding: Advanced Layout Patterns & Workflow Design'
@@ -113,9 +114,9 @@ The practical impact: the `pname1` value (from request_info) becomes the authori
 
 ## 3.4 @DEFAULT Behavior Notes
 
-- @DEFAULT writes the value only when the field is **blank**. If the field already has a saved value, @DEFAULT does not overwrite it.
+- @DEFAULT fills the field only when the instrument has **no saved data yet** for that record (and event or instance). Once the form has been saved, @DEFAULT never fills or overwrites it again — even if the field itself was left blank.
 - If the source field (`[pname]`) is blank when `request_info` is first opened, @DEFAULT pre-fills with a blank — effectively doing nothing. Ensure the source instrument is complete before the admin opens the downstream form.
-- The downstream fields (`pname1`, `pifname1`, etc.) should be marked as Identifiers if they carry PHI — the same PHI rules that apply to the originating fields apply here.
+- The downstream fields (`pname1`, `pifname1`, etc.) should be marked as Identifiers if they carry PHI — the same PHI rules that apply to the originating fields apply here. Note that alerts have **Prevent piping of data for Identifier fields** checked by default, so an Identifier such as `[pname1]` arrives in the email as `[*DATA REMOVED*]`. Untick that box on each alert that needs the value, or do not tag those fields. Piping on forms and surveys is unaffected.
 
 ---
 
@@ -181,7 +182,7 @@ Each reviewer receives a personalized email addressed to them by first name, wit
 
 ## 4.5 Limitations
 
-- The roster is hard-coded in the @CALCTEXT expression. Adding a new reviewer requires editing the annotation on six fields (name + email for three reviewer slots). For frequently changing rosters, a dedicated roster instrument with repeated instances or a Randomization module may be more maintainable.
+- The roster is hard-coded in the @CALCTEXT expression. Adding a new reviewer requires editing the annotation on six fields (name + email for three reviewer slots). For frequently changing rosters, a dedicated roster instrument with repeated instances may be more maintainable.
 - @CALCTEXT fields are not editable by users. If a reviewer's email changes, the project designer must update the annotation.
 
 ---
@@ -210,7 +211,7 @@ The `:inline` modifier tells REDCap to render the file's content directly in the
 
 **Syntax:** `[file_field_variable:inline]`
 
-**Behavior:** The inline rendering depends on the file type and the browser. PDFs typically display in an embedded PDF viewer. Images display inline. Other file types may display a download prompt instead.
+**Behavior:** The inline rendering depends on the file type and the browser. PDFs typically display in an embedded PDF viewer. Images display inline. Other file types (Word, Excel, ZIP and so on) show a "Preview of file is not available" placeholder with a crossed-out eye icon instead — no download prompt.
 
 ## 5.3 [file:link] — Providing a Download Link
 
@@ -239,7 +240,7 @@ The review instruments use both together: `:inline` for the primary reading expe
 
 ## 5.5 Important Constraint
 
-Both `[file:inline]` and `[file:link]` reference the original file field from the application instrument. If no file has been uploaded to that field, the reference renders blank — no link, no viewer. Build Alert trigger conditions or instrument completion requirements to ensure files are uploaded before review forms are activated.
+Both `[file:inline]` and `[file:link]` reference the original file field from the application instrument. If no file has been uploaded to that field, there is no link and no viewer — the reference shows only the usual empty-value placeholder (`______`). Build Alert trigger conditions or instrument completion requirements to ensure files are uploaded before review forms are activated.
 
 ---
 
@@ -317,7 +318,7 @@ Additional comments from Reviewer [rev1]
 
 The `<> ""` condition (not equal to empty string) hides the descriptive field entirely when no comments were entered, keeping the summary clean. When comments exist, the field shows the reviewer's name (piped from `[rev1]`) and their comments (piped from `[addcomm1]`). Both the label text and the body content of the descriptive field are piped.
 
-> **Note:** This is the only documented use of branching logic on a descriptive field where the condition tests a *different* field's content rather than a structured choice. The `<> ""` syntax works for any text or notes field.
+> **Note:** The `<> ""` syntax works for any text or notes field.
 
 ## 6.6 Naming Convention Note
 
@@ -372,7 +373,7 @@ The selector checkbox has `@HIDESUBMIT-SURVEY` applied to it. This means opening
 
 ## 7.4 The State Problem
 
-Because the checkbox field is in the record, checking boxes saves state to the record. When reviewing test records, the selector state persists between sessions. This is a minor operational quirk — the preview instrument is not intended to collect meaningful data. Keep this in mind when reviewing test records; the checkbox state from a prior review session may still be active.
+The checkbox is a normal field, so its state persists only if the instrument is saved. Ticking boxes and leaving without saving changes nothing; but if anyone saves the form (for example as a data entry form, where Submit is not hidden), the selector state is stored in the record and persists between sessions. This is a minor operational quirk — the preview instrument is not intended to collect meaningful data. Keep this in mind when reviewing test records; the checkbox state from a prior review session may still be active.
 
 ---
 
@@ -478,9 +479,9 @@ The grant review instruments use HTML with a CSS class to add visual emphasis to
 <div class="red"><center>This review is due on [ddue]</center></div>
 ```
 
-The `class="red"` applies a built-in REDCap CSS class that renders the text in red. Centered and red, the due date is immediately prominent. Piped content (`[ddue]`) is resolved inside the HTML normally — the rendered result is red centered text showing the actual date.
+The `class="red"` applies a built-in REDCap CSS class that renders the content as REDCap's pinkish-red alert box (a bordered, shaded panel with dark red text), not just red text. Centered in that box, the due date is immediately prominent. Piped content (`[ddue]`) is resolved inside the HTML normally — the rendered result is the alert box showing the actual date.
 
-**What this demonstrates:** Descriptive field HTML can combine standard HTML elements, inline CSS, CSS class references, and piped field values freely. The piping resolution happens after the HTML is evaluated, so `[ddue]` inside a `<div>` renders as the date value inside that div.
+**What this demonstrates:** Descriptive field HTML can combine standard HTML elements, inline CSS, CSS class references, and piped field values freely. Piping is resolved before the HTML is rendered, so `[ddue]` inside a `<div>` renders as the date value inside that div.
 
 ## 10.2 Using HTML in Choice Labels
 
@@ -518,7 +519,7 @@ This creates a sensible default (whoever opened the ticket is probably handling 
 
 ## 11.3 The Hidden Anchor Field Pattern for Reliable Timestamps
 
-A recurring challenge with `@TODAY` and `@NOW` fields is that the visible field often lacks proper date validation — or both tags are applied to the same field, producing inconsistent or ambiguous format. A clean workaround splits the timestamp into two fields:
+A recurring challenge with `@TODAY` and `@NOW` fields is that the visible field often lacks proper date validation — or both tags are applied to the same field, where `@NOW` wins and the field holds a date-time rather than a plain date. A clean workaround splits the timestamp into two fields:
 
 | Field | Type | Annotation | Validation | Purpose |
 |---|---|---|---|---|
@@ -570,11 +571,16 @@ A common enhancement is to hide retired or internal-only service codes using `@H
 
 **Q: Can I use [file:inline] for any file type?**
 
-**A:** REDCap will attempt to inline any uploaded file. PDFs and common image formats (JPEG, PNG) display reliably. Other file types (Word documents, Excel files, ZIP archives) typically render as a download prompt rather than inline content, since browsers cannot display them natively. Test with the actual file type your workflow will use before finalizing the design.
+**A:** On a form or survey, only PDFs and common image formats (JPEG, PNG) display inline. Other file types (Word documents, Excel files, ZIP archives) show a "Preview of file is not available" placeholder with a crossed-out eye icon — there is no download prompt, so add `[file:link]` if reviewers need to open them. Test with the actual file type your workflow will use before finalizing the design.
 
 **Q: Can [file:link] and [file:inline] be used in email bodies (Alerts, ASIs, confirmation emails)?**
 
-**A:** `[file:link]` works in email bodies — it renders as a hyperlink the recipient can click to download the file. `[file:inline]` does not work meaningfully in emails — HTML email clients cannot embed REDCap file viewers. Use `[file:link]` for email contexts and `[file:inline]` for in-instrument display only.
+**A:** Both work, but differently from the instrument view.
+
+- `[file:link]` renders as a hyperlink to the file. Test it from the recipient's side: when the alert is triggered from a data entry form rather than a survey, the link can point to a page that requires a REDCap login, which external recipients cannot pass.
+- `[file:inline]` in an email embeds images directly in the message body. Any other file — PDFs included — is **attached to the email**, and the body shows the file name in brackets where the token was.
+
+> **Caution:** With `:inline` in an email body, the uploaded document itself leaves REDCap as an email attachment and can be forwarded or stored outside your project's access controls. For sensitive documents (IRB applications, protocols with PHI), prefer keeping them in REDCap and routing reviewers to the instrument with `[survey-link:]` or `[form-link:]`.
 
 **Q: Why use parallel instruments (review_1/review_2/review_3) instead of a repeating instrument?**
 
@@ -598,17 +604,17 @@ A common enhancement is to hide retired or internal-only service codes using `@H
 
 **Using @DEFAULT when piping was intended.** If a field uses @DEFAULT to carry data from a prior instrument, anyone who opens the form can modify the pre-filled value. If the data should be read-only context (for display only), use a piped descriptive field instead. Reserve @DEFAULT for situations where the downstream user legitimately needs to be able to correct or update the value.
 
-**Relying on @DEFAULT when the source field may be blank.** @DEFAULT pre-fills from the source at form load time. If the source field has not been filled in yet, @DEFAULT writes a blank — which is indistinguishable from the user clearing the field. Build in completion requirements or trigger conditions to ensure source data exists before downstream forms open.
+**Relying on @DEFAULT when the source field may be blank.** @DEFAULT pre-fills from the source when the form is opened with no saved data. If the source field has not been filled in yet, @DEFAULT writes a blank — and once the form is saved, @DEFAULT will not fill it later. Build in completion requirements or trigger conditions to ensure source data exists before downstream forms open.
 
-**Assuming [file:inline] will render all file types.** Non-PDF, non-image file types typically cannot be displayed inline by a browser. If your workflow involves Word documents or other office formats, use `[file:link]` instead of `[file:inline]`, or supplement with both.
+**Assuming [file:inline] will render all file types.** Non-PDF, non-image file types are not displayed inline; the page shows a "Preview of file is not available" placeholder instead. If your workflow involves Word documents or other office formats, use `[file:link]` instead of `[file:inline]`, or supplement with both.
 
-**Forgetting that [file:link] and [file:inline] require the file to exist.** If the file upload field is empty (no file has been uploaded), the reference renders blank — no link text, no viewer. This is silent — there is no error message. Build workflow conditions to ensure files are uploaded before downstream forms that reference them are opened.
+**Forgetting that [file:link] and [file:inline] require the file to exist.** If the file upload field is empty (no file has been uploaded), there is no link text and no viewer — only the usual empty-value placeholder (`______`). There is no error message. Build workflow conditions to ensure files are uploaded before downstream forms that reference them are opened.
 
 **Hard-coding email addresses in @CALCTEXT lookup expressions.** When a reviewer changes email address, the @CALCTEXT expression on multiple fields must be updated manually. For projects with frequently changing rosters, consider maintaining reviewer information in a separate lookup instrument and using smart variables or piping to pull it, rather than hard-coding in action tag expressions.
 
 **Sending [form-link:] to external participants.** External participants clicking a form-link will hit a login screen they cannot pass. Only use [form-link:] in emails addressed to logged-in REDCap users. Use [survey-link:] for anything going to external or non-REDCap recipients.
 
-**The checkbox-gated preview selector persists its state.** The `egemail` selector checkbox saves its state to the record like any other field. After a design review session, the checkbox state may need to be cleared manually. This is cosmetic and harmless, but can be confusing when revisiting a test record.
+**The checkbox-gated preview selector can persist its state.** If the instrument is saved, the `egemail` selector checkbox stores its state in the record like any other field. After a design review session, the checkbox state may need to be cleared manually. This is cosmetic and harmless, but can be confusing when revisiting a test record.
 
 **Duplicating review instruments without updating all variable references.** When `review_2` and `review_3` are created by copying `review_1`, every field reference (branching logic, action tag expressions, embedded field names) must be updated to the correct suffix. Missing a reference means the wrong field is shown, calculated, or embedded. Do a full review of every field in copied instruments before testing.
 

@@ -7,10 +7,10 @@
 | **Domain** | Form Design |
 | **Applies To** | All REDCap project types; surveys enabled; Project Design and Setup rights |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — REDCap behaviour checked against source code; design advice not re-reviewed; pages not re-captured |
 | **Prerequisite** | [RC-FD-07 — Field Embedding](RC-FD-07_Field-Embedding.md); [RC-PIPE-01 — Piping: Basics, Syntax & Field Types](RC-PIPE-01_Piping-Basics-Syntax-and-Field-Types.md)|
-| **Version** | 1.1 |
-| **Last Updated** | 2026 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-FD-07 — Field Embedding](RC-FD-07_Field-Embedding.md); [RC-PIPE-04 — Piping: Emails, Notifications & Logic Features](RC-PIPE-04_Piping-in-Emails-and-Notifications.md); [RC-PIPE-08 — Smart Variables: Survey](RC-PIPE-08_Smart-Variables-Survey.md); [RC-ALERT-01 — Alerts & Notifications: Setup](RC-ALERT-01_Alerts-and-Notifications-Setup.md); [RC-AT-EM-01 — External Module Action Tags: HIDESUBMIT](RC-AT-EM-01_Action-Tags-HIDESUBMIT-External-Module.md)|
 | **Synonyms** | advanced field embedding layout examples; build a document style form with embedded fields; live email preview using piped descriptive fields; multi instrument approval workflow design; embed calculated fields in a table layout; real world field embedding patterns; route a request to an approver in redcap; design an approval routing workflow |
@@ -134,7 +134,7 @@ The **Data Dictionary CSV** (downloaded from the project) preserves the complete
 
 ### 3.5 The Field Order in the Data Dictionary
 
-The physical order of fields in the Data Dictionary does not need to match the visual order in the tables. In the FTE example, `desc0` and `desc1` appear first (rows 2–3 in the DD), followed by all the data-entry fields (`fname`, `lname`, `email`, `title`, `fte`, `sal`, `calc`) in any convenient order. REDCap resolves the embedding references and renders each field in the cell where it is referenced, regardless of where it sits in the field list.
+The physical order of fields in the Data Dictionary does not need to match the visual order in the tables. In the FTE example, `desc0` and `desc1` appear first (rows 2–3 in the DD), followed by all the data-entry fields (`fname`, `lname`, `email`, `title`, `fte`, `sal`, `calc`) in any convenient order. REDCap resolves the embedding references and renders each field in the cell where it is referenced, regardless of where it sits in the field list. One limit: on a multi-page survey, an embedded field must sit on the same survey page as the descriptive field that embeds it. If a page break separates them, REDCap shows an error instead of the field, so keep each table and its fields within one page.
 
 ---
 
@@ -142,9 +142,9 @@ The physical order of fields in the Data Dictionary does not need to match the v
 
 ### 4.1 The Design Problem
 
-When setting up Alerts & Notifications or confirmation emails, designers write email bodies using piping tokens (`[field_name]`) and smart variables. The challenge is that the email body is edited in a small text box with no live preview — you cannot easily verify that the email will read correctly until you configure an actual test send.
+When setting up Alerts & Notifications or confirmation emails, designers write email bodies using piping tokens (`[field_name]`) and smart variables. The alert editor has a rich-text editor and **Preview Message** / preview-by-record options, so you can check a single message against a record. What it does not give you is a place to draft, compare and iterate on a whole family of related emails alongside the data entry forms they depend on.
 
-The email preview instrument pattern solves this by building the email templates directly inside the REDCap project as survey-enabled instruments, using piped descriptive fields to render live previews against actual record data.
+The email preview instrument pattern fills that gap by building the email templates directly inside the REDCap project as survey-enabled instruments, using piped descriptive fields to render live previews against actual record data.
 
 ### 4.2 How the Preview Instrument Works
 
@@ -187,7 +187,7 @@ In the actual Alert or ASI email body, the same token is copied in verbatim. Whe
 
 ### 4.4 @HIDESUBMIT-SURVEY on Preview Instruments
 
-Preview instruments are meant to be read, not submitted. The `@HIDESUBMIT-SURVEY` action tag (provided by a REDCap external module; availability varies by institution) is placed on each preview descriptive field. When the instrument is accessed as a survey, the Submit button is hidden, making it clear that this is a review-only view.
+Preview instruments are meant to be read, not submitted. The `@HIDESUBMIT-SURVEY` action tag (provided by a REDCap external module; availability varies by institution) is placed on a field in each preview instrument (see the Common Questions below on whether one field is enough). When the instrument is accessed as a survey, the Submit button is hidden, making it clear that this is a review-only view.
 
 > **Institutional note:** Confirm that the HIDESUBMIT external module is enabled at your institution before relying on this tag. See [RC-AT-EM-01 — External Module Action Tags: HIDESUBMIT](RC-AT-EM-01_Action-Tags-HIDESUBMIT-External-Module.md) — Action Tags: HIDESUBMIT.
 
@@ -280,7 +280,7 @@ A common confusion is reaching for `[square]` in a descriptive field and expecti
 
 **Q: My approval instrument pipes values from the request instrument. What if the request record is not complete when the approver opens the link?**
 
-**A:** Piping pulls the most recently saved values for each field. As long as the requester submitted the `fte_req` survey (which saves all values), the piped fields will be populated when the approver opens the approval survey. If the approval link is sent before the requester submits, the piped values will be blank. Always configure the Alert to trigger on submission of the request instrument, not on record creation.
+**A:** Piping on the approval form pulls the values saved at the moment the approver opens it. As long as the requester has submitted the `fte_req` survey (which saves all values), the piped fields will be populated. The email body is different: its piped values are fixed when the alert is sent, so if the alert fires before the requester submits, the email will show blanks even though the form may be complete by the time the approver clicks through. Always configure the Alert to trigger on submission of the request instrument, not on record creation.
 
 **Q: Can I put @HIDESUBMIT-SURVEY on only one field in a multi-field instrument, or does it hide the Submit button for the whole instrument?**
 
@@ -288,7 +288,7 @@ A common confusion is reaching for `[square]` in a descriptive field and expecti
 
 **Q: Are the email-preview instruments accessible to respondents, or just to staff?**
 
-**A:** They are regular instruments in the project. If they are enabled as surveys, anyone with the survey link could access them. For preview-only instruments you do not want accessible externally, either disable the survey feature for those instruments (leaving them as data-entry-only forms) or restrict access through survey queue configuration. The `@HIDESUBMIT-SURVEY` tag hides the Submit button but does not restrict access to the instrument.
+**A:** They are regular instruments in the project. If they are enabled as surveys, anyone with the survey link could access them. For preview-only instruments you do not want accessible externally, disable the survey feature for those instruments (leaving them as data-entry-only forms). Leaving them out of the survey queue hides them from the queue but does not stop anyone who has the survey link from opening them. The `@HIDESUBMIT-SURVEY` tag hides the Submit button but does not restrict access to the instrument.
 
 **Q: Can I use this same pattern (embed for data entry, pipe for preview) on a longitudinal project?**
 
@@ -341,7 +341,7 @@ Field embedding controls **where** a sub-field appears on screen. Branching logi
 
 Together they produce a sub-field that only appears when needed AND appears at the right visual location.
 
-**Important:** Because branching logic clears hidden field values, changing a top-level radio selection after sub-fields have been filled will clear the sub-field data automatically. This is correct behavior for hierarchical data — ensure respondents understand the form is dynamic.
+**Important:** Changing a top-level radio selection after sub-fields have been filled hides those sub-fields, and their values are erased. On a survey this happens silently; on a data entry form REDCap first asks the user to confirm erasing the value. A project setting can also stop branching logic from hiding fields that already hold a value. Clearing the sub-answer is usually right for hierarchical data — ensure respondents understand the form is dynamic.
 
 ### 8.4 When to Use This Pattern
 
@@ -366,9 +366,9 @@ This pattern is well suited to:
 
 **Forgetting that @HIDESUBMIT-SURVEY requires an external module.** This tag is not a native REDCap action tag. If the module is not enabled at your institution, the tag is silently ignored and the Submit button remains visible on preview instruments. Verify module availability before depending on this behavior.
 
-**Triggering the approver Alert before the request data is saved.** If an Alert fires on record creation rather than on completion of the `fte_req` instrument, the piped values in the approval email and the approval form itself will be blank. Set the Alert trigger condition to fire when `[fte_req_complete] = '2'` (instrument complete) or on the survey submit event.
+**Triggering the approver Alert before the request data is saved.** If an Alert fires on record creation rather than on completion of the `fte_req` instrument, the piped values in the approval email will be blank — the email is built when it is sent. (The approval form itself shows whatever is saved when the approver opens it.) Set the Alert trigger condition to fire when `[fte_req_complete] = '2'` (instrument complete) or on the survey submit event.
 
-**Not marking requester identity fields as Identifiers.** Fields like first name, last name, and email address that appear in the request form should be marked as Identifiers in the field settings if they contain PHI. This affects export behavior and access controls. Marking them does not prevent field embedding or piping — it only governs who can see the raw data in exports and reports.
+**Not marking requester identity fields as Identifiers.** Fields like first name, last name, and email address that appear in the request form should be marked as Identifiers in the field settings if they contain PHI. This drives de-identified export rights. It does not affect field embedding or piping on forms and surveys, but it does affect alerts: every alert has **Prevent piping of data for Identifier fields** checked by default, so `[fname]` in the outcome email arrives as `[*DATA REMOVED*]`. Untick that box on each alert that needs the name, or do not tag those fields as Identifiers. See [RC-ALERT-01 — Alerts & Notifications: Setup](RC-ALERT-01_Alerts-and-Notifications-Setup.md).
 
 **Assuming [survey-link:] produces a static link.** The link is record-specific and generated at render time. Copying the URL from a preview instrument to use in a manual email will link to that specific record's approval survey, not to a generic approval page. Always use the `[survey-link:]` token in the Alert body, not a copied URL.
 

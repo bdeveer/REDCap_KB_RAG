@@ -6,11 +6,12 @@ applies_to:
 - All REDCap projects
 - all REDCap project designers and reviewers
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — REDCap
+  behaviour checked against source code; design advice not re-reviewed; pages not
+  re-captured
 prerequisites:
 - None
-version: '1.5'
+version: '1.6'
 last_updated: 2026-11
 related:
 - id: RC-FD-08
@@ -69,6 +70,8 @@ The short version:
 
 The default when the column is left blank is `RV`.
 
+The REDCap Mobile App draws Right alignment as Left, so a layout built around side-by-side fields looks different there.
+
 ## 2.1 Notes fields (`notes` field type)
 
 **Best practice: use `LH` or `LV`**
@@ -119,7 +122,9 @@ Using longitudinal mode for a single-arm, single-instance-per-form project adds 
 **Use classic mode when:**
 - Each instrument is completed exactly once per participant, regardless of how many instruments exist
 
-**Exception:** Some institutions use longitudinal mode for purely structural reasons (e.g., to use repeated instruments without repeating events). If you have a specific architectural reason, document it in the project notes.
+Repeating instruments do not require longitudinal mode — they work in classic projects too.
+
+**Exception:** Some institutions use longitudinal mode for purely structural reasons (e.g., to reuse a single instrument across clearly labelled events). If you have a specific architectural reason, document it in the project notes.
 
 ---
 
@@ -143,7 +148,7 @@ Keep it brief. A Field Note that runs to multiple sentences will be ignored. If 
 
 **Best practice: use the Field Annotation box for notes intended for other project designers, not for data entry users**
 
-Field Annotation content is visible only in the Data Dictionary and the Online Designer — it is never shown on the form. This makes it the right place for:
+Field Annotation content is visible only to designers (in the Data Dictionary, the Online Designer and the Codebook) — it is never shown on the form. This makes it the right place for:
 - Design rationale (e.g., `Mapped to variable X in the source dataset`)
 - Outstanding questions or to-dos (e.g., `Confirm unit with PI before go-live`)
 - Coding notes (e.g., `Raw value 99 = missing per protocol`)
@@ -197,7 +202,7 @@ When a user makes a combination of choices that requires an action or creates a 
 
 The descriptive field is shown only when that condition is true, and it can include styled HTML (e.g., red text) to make the warning visually distinct.
 
-**Rationale:** Inline warnings catch data entry errors at the moment they occur, reducing cleanup later. They are less intrusive than required-field validation, which blocks form submission entirely, and more visible than post-submission alerts.
+**Rationale:** Inline warnings catch data entry errors at the moment they occur, reducing cleanup later. They are less intrusive than the Required flag (which blocks submission on a survey and raises a missing-value warning on a data entry form), and more visible than post-submission alerts.
 
 **Tip:** Keep the warning label short and action-oriented (e.g., "You selected 'No' to ongoing access but no end date was entered. Please enter an end date above or change your selection."). Style with `<span style="color:red;font-weight:bold;">` for visibility.
 
@@ -211,7 +216,7 @@ Admin-only review fields (e.g., reviewer notes, status codes, internal dates) ca
 [reviewer_field] <> ''
 ```
 
-This is distinct from relying on REDCap's user rights alone. User rights prevent editing, but they do not hide fields from view. Branching logic provides the visual hiding.
+This is distinct from relying on REDCap's user rights alone. User rights work per instrument: No Access hides the whole form and Read Only prevents editing, but rights cannot hide individual fields on a form the user can open. Branching logic provides that field-level hiding — but only visually: the hidden values are still in exports and reports for anyone with access to that instrument.
 
 **Rationale:** Combining user rights (to prevent unauthorized editing) with branching logic (to prevent visual exposure of internal fields) gives a cleaner experience for requesters completing a survey and a clearer separation of concerns in the form layout.
 
@@ -239,7 +244,7 @@ Adjust to match whatever code your project assigns to the "Other" choice.
 
 **Best practice: if a field is only meaningful based on another field's value, use branching logic to hide it when not applicable — not the "Required" flag**
 
-REDCap's Required flag blocks form completion until the field contains a value. When a required field is always visible but only sometimes relevant, users must enter a placeholder ("N/A", "none", "-") to save the form, which pollutes the dataset and complicates analysis.
+REDCap's Required flag blocks survey submission until the field contains a value; on a data entry form the data saves, but REDCap then warns that required fields are empty. When a required field is always visible but only sometimes relevant, respondents must enter a placeholder ("N/A", "none", "-") to submit, and data entry staff learn to do the same to clear the warning, which pollutes the dataset and complicates analysis.
 
 Common examples where this pattern causes problems:
 
@@ -254,7 +259,7 @@ Common examples where this pattern causes problems:
 [pass_fail] = '0'
 ```
 
-If you want to enforce entry without blocking form save, use the inline warning pattern from Section 5.2 instead.
+If you want to prompt for entry without blocking a survey or raising a warning on every save, use the inline warning pattern from Section 5.2 instead.
 
 **Rationale:** Required-always fields that are conditionally relevant train users to enter meaningless placeholder values. Branching logic is the correct mechanism for conditional data entry — it keeps the dataset clean and the form free of fields that don't apply in context.
 
@@ -358,7 +363,7 @@ Example field label for a child instrument:
 Child: {vnaam1} {anaam1} — Date of birth: {dob1}
 ```
 
-This field has no variable and stores no data — it exists purely to display piped context.
+This field has a variable name like any other field but stores no data — it exists purely to display piped context.
 
 **When this pattern adds the most value:**
 
@@ -366,7 +371,7 @@ This field has no variable and stores no data — it exists purely to display pi
 - Long surveys split across multiple pages where earlier answers are no longer visible
 - Review or confirmation pages that summarize what the respondent entered before they submit
 
-**Implementation note:** These fields are `descriptive` type. Give them a meaningful variable name (e.g., `kinddesc1`) so they are easy to identify in the data dictionary. Add a Field Annotation noting that the field is a display-only context header. Because they are descriptive, they export as blank columns — which is expected and acceptable. If you want to suppress them from exports entirely, the `@HIDDEN` action tag can be applied.
+**Implementation note:** These fields are `descriptive` type. Give them a meaningful variable name (e.g., `kinddesc1`) so they are easy to identify in the data dictionary. Add a Field Annotation noting that the field is a display-only context header.
 
 ---
 
@@ -394,7 +399,7 @@ The role's internal name is opaque but stable — it does not change when the la
 
 **How to find the role name:** Navigate to User Rights in the project, open a user's rights, and inspect the URL or use the API (export user roles) to retrieve the `unique_role_name` value for each role.
 
-**Note:** The same stability concern applies to `[user-dag-label]` vs `[user-dag-name]` for DAG-based conditions. Use `[user-dag-name]` (the system-assigned lowercase identifier) rather than the human-readable DAG label when writing branching logic that checks which group the current user belongs to.
+**Note:** For DAG-based conditions, use `[user-dag-name]` (the lowercase unique group name) rather than `[user-dag-label]`. Be aware that the unique DAG name is built from the DAG label, so renaming a DAG changes its unique name too: update any logic that references it after a rename.
 
 → See [RC-PIPE-05 — Smart Variables: User](RC-PIPE-05_Smart-Variables-User.md) for the full list of user smart variables and their behavior in surveys vs. data entry.
 
@@ -449,11 +454,12 @@ Requiring a file upload at the time of initial registration blocks form completi
 REDCap enforces the following rules on variable names (Column A of the Data Dictionary):
 
 - Lowercase letters, numbers, and underscores only
-- At least 2 characters long
-- Unique across the entire project (not just within an instrument)
+- Must start with a letter; cannot start or end with an underscore or contain three underscores in a row
+- Unique across the entire project (not just within an instrument), and not one of REDCap's reserved names
+- At most 100 characters (REDCap warns when a name is longer than 26)
 - Cannot be changed after real data has been collected without risking data integrity
 
-The last rule is the one designers most often learn the hard way. Once a variable has data attached to it in a Production project, renaming it requires either a structural change request (which REDCap logs as an unverified change) or a database-level operation. Neither is routine. In practice, a poorly chosen variable name is permanent.
+The last rule is the one designers most often learn the hard way. In Production, the Online Designer does not let you edit an existing variable name. Renaming it through a draft or a data dictionary upload is treated as deleting the old field and adding a new one: the data collected under the old name is no longer shown (it reappears only if the old name is restored). In practice, a poorly chosen variable name is permanent.
 
 **Naming guidance:**
 
@@ -470,9 +476,9 @@ The last rule is the one designers most often learn the hard way. Once a variabl
 
 **Best practice: give every instrument a distinct display name, even if two instruments serve similar purposes**
 
-REDCap allows two instruments to share the same display name. When that happens, REDCap internally assigns a unique system name (the `form_name` in the Data Dictionary) by appending a numeric suffix — but that system name does not match what the designer typed, and the mismatch persists invisibly. This causes confusion in the code book, in exports, and in the Data Dictionary, where the display name and the form name appear to disagree.
+REDCap allows two instruments to share the same display name. Each instrument also has a unique instrument name (the `form_name` in the Data Dictionary), built from the display name in lowercase, with spaces turned into underscores and hyphens and other punctuation removed. When that name is already taken, REDCap appends an underscore and six random characters. The result no longer matches what the designer typed, which causes confusion in the Codebook, in exports, and in the Data Dictionary, where the display name and the form name appear to disagree.
 
-**Example:** If two instruments are both named "Follow-up Visit," REDCap might assign `form_name` values of `follow_up_visit` and `follow_up_visit_2`. Any branching logic, API call, or external script that references the instrument by name must use the opaque `form_name` — but that name was never shown to the designer.
+**Example:** If two instruments are both named "Follow-up Visit," REDCap might assign `form_name` values of `followup_visit` and `followup_visit_3f9a2c`. Any branching logic, API call, or external script that references the instrument by name must use the opaque `form_name`. You can see it in the Codebook, and while the project is in Development you can rename it in the Online Designer.
 
 **Solution:** Before finalizing an instrument name, scan the existing instrument list and choose a name that is clearly distinct. Adding a date, a phase label, or a numeric suffix to the display name is preferable to letting REDCap generate one silently (e.g., "Follow-up Visit — Month 3" and "Follow-up Visit — Month 6").
 

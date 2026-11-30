@@ -6,13 +6,14 @@ applies_to:
 - Longitudinal project types
 - requires Project Design and Setup rights
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — REDCap
+  behaviour checked against source code; design advice not re-reviewed; pages not
+  re-captured
 prerequisites:
 - RC-LONG-01 — Longitudinal Project Setup
 - RC-LONG-02 — Repeated Instruments & Events Setup
-version: '1.1'
-last_updated: 2026-10
+version: '1.2'
+last_updated: 2026-11
 related:
 - id: RC-LONG-01
   title: Longitudinal Project Setup
@@ -286,7 +287,7 @@ A dedicated scoring instrument contains only calculated fields. No data entry ha
 - **Maintainability** — if the scoring algorithm needs revision (e.g., a missing-item imputation rule changes), only the scoring instrument's calculated fields need updating; the item instrument is untouched
 - **Export clarity** — a separate instrument gives analysts a single export target for all computed scores without having to filter out raw items
 - **Data entry clarity** — staff completing the assessment see only items to fill in; scoring fields do not clutter the form
-- **Completion status** — the scoring instrument's completion status (always "incomplete" until all inputs are available) does not interfere with the assessment instrument's completion status
+- **Completion status** — the scoring instrument has its own completion status, set only when someone saves that form, so it does not interfere with the assessment instrument's completion status
 
 ## 8.4 Implementation Notes
 
@@ -409,27 +410,27 @@ This mirrors the study protocol: both groups complete the same assessments at th
 
 ## 11.3 Branching Logic and Event References
 
-Branching logic that references a specific event must use the arm-qualified event name. If a field on the End of Study instrument should only display for participants in the intervention arm, the logic references the intervention arm's event:
+Branching logic checks where it is running with smart variables: `[arm-number]` returns the current arm and `[event-name]` the current event's unique (arm-qualified) name. If a field on the End of Study instrument should only display for participants in the intervention arm, check the arm:
 
 ```
-[redcap_event_name] = 'end_of_study_arm_2'
+[arm-number] = '2'
 ```
 
-Conversely, logic that applies equally to both arms should use `or`:
+To target one event, compare `[event-name]` with the arm-qualified unique event name. Logic that applies to the same event in both arms uses `or`:
 
 ```
-[redcap_event_name] = 'end_of_study_arm_1' or [redcap_event_name] = 'end_of_study_arm_2'
+[event-name] = 'end_of_study_arm_1' or [event-name] = 'end_of_study_arm_2'
 ```
 
 In practice, most instruments in a parallel-group study do not require arm-specific branching logic — both groups complete identical assessments. Reserve event-qualified branching for fields that genuinely differ by group.
 
 ## 11.4 Arm Assignment
 
-Participants are assigned to an arm at record creation or via a designated arm-assignment field or randomization module. Once a participant has data entered under an arm, changing their arm is possible but requires care — data entered under the old arm remains attached to those events. For randomized studies, use the REDCap Randomization module (see [RC-RAND-02 — Randomization Setup Guide](RC-RAND-02_Randomization-Setup.md)) rather than manual arm assignment.
+A record's arm is set when the record is created: staff choose the arm when adding the record (or import its data into that arm's events). There is no field that assigns an arm, and there is no feature to move a record to another arm — you re-enter its data in the new arm and delete it from the old one (see Section 16). The REDCap Randomization module (see [RC-RAND-02 — Randomization Setup Guide](RC-RAND-02_Randomization-Setup.md)) does not place a record in an arm either: it writes the allocation to the randomization field, and the record must already exist in the arm where that field is collected. Plan how staff will create the record in the allocated arm, or keep a single arm and use the randomization field for group-specific logic.
 
 ## 11.5 Record Status Dashboard
 
-In a two-arm project, the record status dashboard displays all events for both arms. For projects with many events and two arms, this produces a wide grid. Consider using custom event labels and grouping related events to keep the dashboard readable. REDCap shows only the arm the record is enrolled in — rows for other arms are greyed out.
+In a multi-arm project, the record status dashboard shows one arm at a time, with a tab for each arm; each tab lists that arm's records and events. For arms with many events this still produces a wide grid. Consider using short custom event labels and grouping related events to keep the dashboard readable.
 
 ---
 
@@ -462,22 +463,22 @@ Extend the nesting as far as the maximum number of instances the project needs t
 | Smart Variable | What it resolves to |
 |---|---|
 | `[current-instance]` | The instance number of the repeating instrument currently open |
-| `[previous-event-name]` | The unique event name of the immediately preceding event in the defined event sequence |
+| `[previous-event-name]` | Used as a prefix on a field: the closest earlier event in the event list where that field's instrument is designated |
 | `[field][N]` | The value of `field` from the Nth instance of a repeating instrument (at the referenced event) |
 
 ## 12.3 Design Details
 
-**The `<> ''` guard** — The condition `[previous-event-name][med_name][N] <> ''` ensures the carry-forward only fires if that instance actually had data at the previous event. Without this guard, REDCap would create empty instances for every instance number up to N, even if the prior visit only had two medications. The guard means REDCap creates only as many pre-filled instances as the previous visit had.
+**The `<> ''` guard** — The condition `[previous-event-name][med_name][N] <> ''` ensures a field is only pre-filled from a prior instance that actually had data; otherwise the expression falls through to the final fallback. `@DEFAULT` never creates instances: it only fills a field when staff open a new instance. Staff add each instance themselves, and instance N opens pre-filled from instance N of the previous event.
 
 **Defaulting "ongoing" to Yes** — For a field that tracks whether the participant is still taking the medication, the final fallback (when there is no matching prior instance) can default to `@DEFAULT='1'` (Yes/ongoing) rather than blank. This is appropriate for a medication list because any medication that appears at this visit is presumed ongoing unless the staff explicitly changes it.
 
 **Intentionally excluding certain fields** — The end-date field (`med_end_date`) should not carry forward. A discontinuation date from a prior visit is historical; at the current visit, the field should open blank so staff actively record a new end date only if the medication has since been stopped. Omit the `@IF`/`@DEFAULT` annotation entirely from fields that should never carry forward.
 
-**`[previous-event-name]` resolves structurally, not by completion** — The smart variable points to the immediately prior event in the defined event sequence, regardless of whether data was collected at that event. If a participant skipped the 3-month visit, the 6-month carry-forward still looks to the 3-month event — and finds nothing there. Consider whether skipped visits are expected and whether the carry-forward behavior is still acceptable when they occur.
+**`[previous-event-name]` resolves structurally, not by completion** — As a field prefix, the smart variable points to the closest earlier event in the event list where the field's instrument is designated, regardless of whether data was collected at that event. The lookup follows the whole event list, not just the record's arm. If a participant skipped the 3-month visit, the 6-month carry-forward still looks to the 3-month event — and finds nothing there. Consider whether skipped visits are expected and whether the carry-forward behavior is still acceptable when they occur.
 
 ## 12.4 The Workflow This Creates
 
-When a coordinator opens the medication list at a follow-up visit, the instrument automatically creates one pre-filled instance per medication recorded at the previous visit. The coordinator reviews each instance, updates the dose or frequency if anything changed, marks discontinued medications as ended (which triggers the end-date field via branching logic), and adds new medications as fresh instances. Data entry becomes a review-and-update task rather than a full re-entry task.
+At a follow-up visit, the coordinator adds one instance per medication recorded at the previous visit; each new instance opens pre-filled from the matching prior instance. The coordinator reviews each instance, updates the dose or frequency if anything changed, marks discontinued medications as ended (which triggers the end-date field via branching logic), and adds new medications as fresh instances. Data entry becomes a review-and-update task rather than a full re-entry task.
 
 ## 12.5 Caveats
 
@@ -506,13 +507,15 @@ REDCap renders HTML markup in the `Field Label` of descriptive field types. The 
 
 - **Structural tags**: `<div>`, `<table>`, `<tr>`, `<td>`, `<th>`, `<br>`, `<span>`
 - **Inline CSS**: `style="..."` attributes on any element — including colours, padding, font sizes, borders, border-radius, and CSS gradients
-- **Text formatting**: `<b>`, `<i>`, `<em>`, `<strong>`, `<small>`
+- **Text formatting**: `<b>`, `<i>`, `<em>`, `<strong>`
+- **`<style>` blocks** in the label, for classes used within that label
 
 The following are **not** supported or should be avoided:
 
 - External stylesheets (`<link>`)
 - `<script>` tags — REDCap strips these for security
-- CSS class-based styling unless the class is defined in REDCap's own stylesheet (unreliable — use inline styles only)
+- `<small>` — REDCap removes the tag but keeps the text; use `style="font-size:..."` instead
+- Relying on REDCap's own CSS classes — they can change between versions; inline styles are the most predictable
 
 Piping syntax within HTML works normally. `[event_name][field_name:modifier]` references inside an HTML attribute or tag body resolve exactly as they would in plain text.
 
@@ -522,7 +525,7 @@ Test descriptive field HTML in both data entry mode and survey mode. Survey mode
 
 In a two-arm longitudinal project, a field from the baseline event exists in two namespaces: `[baseline_arm_1][field]` and `[baseline_arm_2][field]`. A given participant has data in exactly one of these — the arm they were enrolled in. The other resolves to blank.
 
-Rather than writing arm-specific branching logic on a descriptive field (which cannot use branching logic to show or hide), the two references can be **concatenated**:
+Rather than building one descriptive field per arm with arm-specific branching logic, the two references can be **concatenated** in a single field:
 
 ```
 [baseline_arm_1][field:hideunderscore][baseline_arm_2][field:hideunderscore]
@@ -612,7 +615,7 @@ Some projects survey the same respondents again and again: an annual survey of m
 
 ## 15.3 Store the Wave Explicitly
 
-The **public survey link** always opens the first instrument in the **first event** (see [RC-SURV-04 — Survey Link Types & Access Methods](RC-SURV-04_Survey-Link-Types-and-Access-Methods.md)). A respondent who joins in the third wave through the public link therefore lands in the first wave's event, next to other respondents' first-wave answers. If the analysis treats "event = wave", that respondent's data is filed under the wrong year without any sign of it.
+The **public survey link** always opens the first instrument in the **first event** (in a multi-arm project, each arm has its own public link to its first event; see [RC-SURV-04 — Survey Link Types & Access Methods](RC-SURV-04_Survey-Link-Types-and-Access-Methods.md)). A respondent who joins in the third wave through the public link therefore lands in the first wave's event, next to other respondents' first-wave answers. If the analysis treats "event = wave", that respondent's data is filed under the wrong year without any sign of it.
 
 Capture the wave as data on the first instrument of every wave:
 
@@ -678,7 +681,7 @@ Pre-filled numbers that are expected to change get resubmitted unchanged, and th
 
 **Q: What is the best way to restrict who can see the adjudication or source document checklist instruments?**
 
-**A:** Use instrument-level user access settings (User Rights → select a user or role → expand instrument permissions). Set the instrument to "No Access" for roles that should not see it, and "View & Edit" or "Edit Only" for authorized roles.
+**A:** Use instrument-level user access settings (User Rights → select a user or role → expand instrument permissions). Set the instrument to "No Access" for roles that should not see it, "Read Only" for roles that only review it, and "View & Edit" for authorized roles (plus "Edit survey responses" if the instrument is a survey).
 
 **Q: How do I flag a record for clinical follow-up based on a total score threshold but also on a specific safety item, regardless of total score?**
 
@@ -688,7 +691,7 @@ Pre-filled numbers that are expected to change get resubmitted unchanged, and th
 @CALCTEXT(if([total_score] >= 10 or [safety_item] = '3', 'Yes', 'No'))
 ```
 
-This pattern is appropriate for validated screening instruments where a high total score indicates clinical concern, but a specific item (e.g., suicidal ideation, self-harm) should trigger follow-up on its own even when the total score falls below the threshold. The `or` condition ensures neither pathway is missed. Place this field on the scoring instrument or directly on the assessment instrument — it will auto-populate as soon as the relevant items are saved.
+This pattern is appropriate for validated screening instruments where a high total score indicates clinical concern, but a specific item (e.g., suicidal ideation, self-harm) should trigger follow-up on its own even when the total score falls below the threshold. The `or` condition ensures neither pathway is missed. Place this field on the scoring instrument or directly on the assessment instrument. On the assessment instrument it updates as the items are entered; on a separate scoring instrument it updates when the items are saved only if automatic calculation on save is enabled on your instance (otherwise open and save the scoring form, or run Data Quality rule H).
 
 **Q: Why would a project have two parallel medical record abstraction instruments?**
 
@@ -696,7 +699,7 @@ This pattern is appropriate for validated screening instruments where a high tot
 
 **Q: Can arms represent sequential lifecycle phases rather than parallel patient cohorts?**
 
-**A:** Yes. Arms are not limited to patient stratification — they can model sequential workflow phases in operational, process management, or validation projects. A practical example is a UAT/validation tracking project where each arm represents a distinct testing cycle: initial build, round 2 testing, pre-production testing, and post-production changes. Each arm carries its own complete event sequence (e.g., Setup → Testing → Approval), and a record moves from arm to arm as the workflow progresses.
+**A:** Yes. Arms are not limited to patient stratification — they can model sequential workflow phases in operational, process management, or validation projects. A practical example is a UAT/validation tracking project where each arm represents a distinct testing cycle: initial build, round 2 testing, pre-production testing, and post-production changes. Each arm carries its own complete event sequence (e.g., Setup → Testing → Approval), and a record progresses from one arm to the next as the workflow moves on (by re-entering it in the next arm, see below).
 
 This approach works well when:
 
@@ -706,7 +709,7 @@ This approach works well when:
 
 The key constraint is that each record should be in only one arm, and there is no feature to move a record between arms: you re-enter its data in the new arm and delete it from the old one. If the number of phases is variable or unknown at build time, repeating events may be more flexible.
 
-When using arms this way, ensure the repeating instrument configuration is identical across all arms that share the same event structure. A common oversight is configuring a form as repeating in Arms 2–4 but leaving it non-repeating in Arm 1 (which was built first) — this creates inconsistent data collection capacity across phases. See the STYLE-GUIDE §7.2 for the audit procedure.
+When using arms this way, ensure the repeating instrument configuration is identical across all arms that share the same event structure. A common oversight is configuring a form as repeating in Arms 2–4 but leaving it non-repeating in Arm 1 (which was built first) — this creates inconsistent data collection capacity across phases. See [RC-DSGN-01 — REDCap Project Design Best Practices](RC-DSGN-01_REDCap-Project-Design-Best-Practices.md) §7.2 for the audit procedure.
 
 ---
 
@@ -716,13 +719,13 @@ When using arms this way, ensure the repeating instrument configuration is ident
 
 **Using the event as the only record of which wave a response belongs to.** In a recurring survey with one event per wave, the public survey link always opens the first event, so new respondents in a later wave land in the first wave's event. Store the wave as data on every response and analyse by that field (see Section 15.3).
 
-**Renaming events after the project has data.** Changing an event label regenerates the unique event name. Any branching logic, piping, or calculated fields that reference the old unique event name will silently fail. Audit all logic before renaming an event in a project that has collected data.
+**Renaming events after the project has data.** Changing an event label regenerates the unique event name. Branching logic, piping, or calculated fields that reference the old unique event name are not updated; REDCap may flag the unknown name when that logic is next edited, but until then those fields stop showing or calculating as intended. In Production, event changes may be limited to administrators. Audit all logic before renaming an event in a project that has collected data.
 
 **Putting contact log fields directly on the assessment instrument.** Projects sometimes add `call_attempt_1_date`, `call_attempt_2_date`, etc. as fixed fields on the interview instrument. This limits the number of trackable attempts and creates sparse data (most fields are blank for records reached on the first try). A repeating call log instrument is more flexible and produces cleaner data.
 
-**Assuming the scoring instrument auto-populates.** A scoring instrument that contains only calculated fields will not show as "Complete" until all the fields it references have been saved. If a data entry user saves the assessment instrument but does not open the scoring instrument, the scoring instrument will remain "Incomplete" on the record status dashboard. This is expected behavior but can confuse staff. Document it in training materials.
+**Assuming the scoring instrument's status updates itself.** A form's completion status never changes on its own. If a data entry user saves the assessment instrument and the scores are saved in the background (see Section 16), the scoring instrument's status icon on the record status dashboard stays gray until someone opens and saves it. This is expected behavior but can confuse staff. Document it in training materials.
 
-**Building the carry-forward annotation without the `<> ''` guard.** Omitting the `[previous-event-name][field][N] <> ''` condition causes REDCap to generate empty pre-filled instances up to the maximum instance count, even when the previous visit had fewer entries. Always include the not-empty check so instances are only created to match what the prior visit actually had.
+**Building the carry-forward annotation without the `<> ''` guard.** Without the `[previous-event-name][field][N] <> ''` condition, the expression never reaches its fallback, so an instance beyond what the prior visit had gets a blank instead of the intended default (such as "ongoing = Yes"). The annotation never creates instances itself: staff still add one instance per prior medication.
 
 **Forgetting to omit carry-forward from end-date or stop-date fields.** Fields that record when something ended (a medication, a side effect) should not carry forward — the end date at a prior visit is historical, not a default for the current visit. Review every field in a carry-forward instrument and explicitly decide whether it should carry or open blank.
 
@@ -730,11 +733,11 @@ When using arms this way, ensure the repeating instrument configuration is ident
 
 **Not assigning the AE log to all post-enrollment events.** If the AE log repeating instrument is only assigned to some events, adverse events occurring between unassigned visits cannot be logged at the correct time point. Assign the AE log to every event from Baseline (or first post-enrollment visit) through End of Study in all arms.
 
-**Writing arm-specific branching logic for instruments that are identical across arms.** In a parallel-group study, most instruments behave the same way in both arms. Adding `[redcap_event_name] = 'baseline_arm_1'` logic to fields that should display at Baseline in both arms will silently suppress them for Arm 2 participants. Only use arm-qualified event names in branching logic when behavior genuinely differs by arm.
+**Writing arm-specific branching logic for instruments that are identical across arms.** In a parallel-group study, most instruments behave the same way in both arms. Adding `[event-name] = 'baseline_arm_1'` logic to fields that should display at Baseline in both arms will silently suppress them for Arm 2 participants. Only use arm-qualified event names in branching logic when behavior genuinely differs by arm.
 
 **Using arm-hardcoded event names in field labels.** Field labels support piping using `[event_name][field_name]` syntax. When that event name includes a specific arm qualifier (e.g., `[base_information_arm_1][tester_fname]`), the piped value resolves correctly only when the record is in Arm 1. In Arms 2, 3, and 4 the label renders with a blank or underscore in place of the value — the record still holds the data, but the label appears unpopulated, which confuses data entry staff. If a field label needs to display data from a fixed reference event, either restrict the instrument to the intended arm, or build a `@CALCTEXT` field that dynamically selects the correct arm's value. The `:hideunderscore` modifier suppresses the blank underscore display but does not resolve cross-arm data lookup.
 
-**Using surveys for internal adjudication or source doc checklists.** These instruments are staff-only workflows. Enabling survey mode on them exposes them to public URLs and removes the normal user rights protections. Keep internal operational instruments as standard data entry forms.
+**Using surveys for internal adjudication or source doc checklists.** These instruments are staff-only workflows. Enabling survey mode on them lets anyone holding a survey link open them (and only the first instrument can have a public link), outside the normal user rights protections. Keep internal operational instruments as standard data entry forms.
 
 **Forgetting to set a custom form label on the call log.** Without a custom form label, all call log instances show as "Instance 1," "Instance 2," etc. with no indication of content. A label that pipes in the date and outcome (e.g., `[contact_date] — [contact_outcome]`) makes the record status dashboard immediately scannable. See [RC-LONG-02 — Repeated Instruments & Events Setup](RC-LONG-02_Repeated-Instruments-and-Events-Setup.md) Section 6 for setup details.
 
@@ -742,7 +745,7 @@ When using arms this way, ensure the repeating instrument configuration is ident
 
 **Using a simple Yes/No for consent outcome on the screening form.** A binary "consent obtained / not obtained" field loses the reason for non-enrollment, which is required for CONSORT flow diagrams, IRB reporting, and retention analysis. Use a structured radio or dropdown with a named reason set — for example: Obtained / Refused / Language barrier / Temporary inability / Did not approach / Unwilling / Other / Unknown. Build this taxonomy into the screening form at project design time; retrofitting it after data collection begins loses historical non-enrollment data.
 
-**Collecting adverse event onset time without applying time validation.** AE and SAE forms frequently include an onset time field alongside the onset date. Without explicit `time` (HH:MM) field validation, any string can be entered — producing inconsistent data that is difficult to use for causality timelines. Apply time validation to every field that collects a clock time on a regulatory safety form, and note the expected format (24-hour vs. 12-hour) in the field label.
+**Collecting adverse event onset time without applying time validation.** AE and SAE forms frequently include an onset time field alongside the onset date. Without explicit `time` (HH:MM) field validation, any string can be entered — producing inconsistent data that is difficult to use for causality timelines. Apply time validation to every field that collects a clock time on a regulatory safety form. REDCap's time validation accepts 24-hour time only, so say so in the field note (e.g., "24-hour clock, e.g. 14:30").
 
 ---
 

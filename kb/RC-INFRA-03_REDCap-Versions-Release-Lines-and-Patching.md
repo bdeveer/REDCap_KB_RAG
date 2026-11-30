@@ -7,10 +7,10 @@
 | **Domain** | Self-Hosting, Deployment & Release Management |
 | **Applies To** | All REDCap users; REDCap Administrators (Sections 5–7) |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.5.4 (Standard) / v17.3.18 (LTS) — release tables from the 2026-10-09 changelogs |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — upgrade and version-display behaviour checked against source code; release tables from the 2026-10-09 changelogs |
 | **Prerequisite** | None |
-| **Version** | 1.1 |
-| **Last Updated** | 2026-10 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-INFRA-01 — Self-Hosting a Private REDCap Instance](RC-INFRA-01_Self-Hosting-a-Private-REDCap-Instance.md); [RC-INFRA-02 — Self-Hosting REDCap on a Synology NAS with Docker Compose](RC-INFRA-02_Self-Hosting-REDCap-on-Synology-Docker.md); [RC-API-44 — Export REDCap Version API](RC-API-44_Export-REDCap-Version.md); [RC-CC-23 — Backup Options](RC-CC-23_Backup-Options.md); [RC-PLUS-01 — REDCap+: Overview and Subscription](RC-PLUS-01_REDCap-Plus-Overview-and-Subscription.md) |
 | **Synonyms** | what redcap version am i running; difference between redcap lts and standard; should we use lts or standard redcap; how often is redcap released; what does long term support mean in redcap; why is our redcap version number lower than another site; how to read the redcap changelog; how do i know if my redcap needs patching; what redcap version introduced this feature; redcap release schedule and upgrade cadence |
@@ -31,7 +31,7 @@ Understanding this matters even if you never touch a server. Every KB article ca
 
 ### Release line
 
-One of the two parallel streams in which REDCap is published. Every REDCap installation follows exactly one line at a time. The two lines are **Standard** and **LTS**. Moving between them is a deliberate administrative decision, not something that happens automatically.
+One of the two parallel streams in which REDCap is published. Every REDCap installation follows exactly one line at a time. The two lines are **Standard** and **LTS**. Moving between them is a deliberate administrative decision, not something that happens automatically. REDCap cannot be moved to a lower version number, so an LTS instance can move to Standard at any time (any higher Standard release), but a Standard instance can move to LTS only once an LTS release with a higher version number than yours exists.
 
 ### Standard release
 
@@ -127,11 +127,17 @@ On the Standard line, a new minor version starts every few weeks: 17.4.0 on 2026
 
 | Method | Where | Who can use it |
 |---|---|---|
-| Page footer | Bottom of any REDCap page — displays the version number | All users |
-| Control Center home | The main Control Center page states the current version and, if Easy Upgrade is available, whether newer versions exist | Administrators |
-| API | The **Export REDCap Version** method returns the version string — see [RC-API-44 — Export REDCap Version API](RC-API-44_Export-REDCap-Version.md) | Any user with an API token |
+| Page footer | Bottom of REDCap pages for logged-in users — displays the version number. Survey pages show only "Powered by REDCap", without a version | All users |
+| Control Center home | The main Control Center page states the current version and can list newer versions available to upgrade to (see below) | Administrators |
+| API | The **Export REDCap Version** method returns the version string as plain text — see [RC-API-44 — Export REDCap Version API](RC-API-44_Export-REDCap-Version.md) | Any user with an API token |
 
-The footer and API return a bare version number without naming the line. To determine your line, compare against the branch points in Section 3.1, or check whether your instance receives new features between releases — if the feature set never changes, you are on LTS.
+The list of available updates on the Control Center home page is shown only to administrators with upgrade rights, and only when the server can make outbound web requests to check for new versions. On 17.x it is split into LTS and Standard versions, with links to each changelog and a banner when a security or critical release is available. It also indicates your line indirectly: the upgrade buttons for versions on your own line are green, and versions that exist only on Standard are marked "(only for Standard Release)".
+
+> **Version caveat (16.0 LTS):** On 16.0.x the list of available updates appears only when one-click Easy Upgrade is possible on your server. If it is not shown, check the changelog for your line manually.
+
+The footer and API return a bare version number without naming the line. To determine your line, compare against the branch points in Section 3.1, check the Control Center update list on 17.x, or check whether your instance receives new features between releases — if the feature set never changes, you are on LTS.
+
+> **Important:** On 17.x the Control Center update list also offers Standard releases to LTS installs. Check which line a version belongs to before clicking its upgrade button, or you may move an LTS instance onto Standard by accident.
 
 ---
 
@@ -194,7 +200,7 @@ Running an unpatched instance is the largest controllable risk an institution ca
 
 - **Security fixes ship in most releases, on both lines simultaneously.** Staying near the head of your line is the single most effective control available.
 - **Most vulnerabilities require an authenticated user.** This is not reassurance. In a typical REDCap instance, the authenticated population is large — every study team member across every project. A handful of issues have been exploitable by unauthenticated survey participants. The clearest example is the 2026-09-09 critical fix (Standard 17.4.4 / LTS 17.3.10 / LTS 16.0.49): remote code execution through survey passthrough routing, present since 13.3.0, exploitable by anyone holding a valid survey hash — which every survey link contains.
-- **Remove old version directories from the server.** REDCap has explicitly flagged that leaving prior version directories in place keeps known vulnerabilities reachable. On newer versions, calls to survey and API endpoints containing a version directory in the URL are refused outright.
+- **Remove old version directories from the server.** REDCap has explicitly flagged that leaving prior version directories in place keeps known vulnerabilities reachable. Current releases on all three lines (16.0 LTS, 17.3 LTS and 17.6 Standard) refuse calls to survey and API endpoints that contain a version directory in the URL, and redirect many other requests to the current version, but the old files stay on disk until you delete them.
 - **Check upgrade prerequisites before planning a jump.** Minimum PHP version and database charset requirements have both changed, and either can block an upgrade — see [RC-INFRA-01 — Self-Hosting a Private REDCap Instance for Development, Testing & Validation](RC-INFRA-01_Self-Hosting-a-Private-REDCap-Instance.md).
 - **Read the changelog between your version and your target**, not just the target's entry. A multi-version jump accumulates changes, and provenance statements in intermediate releases may tell you to go re-check data.
 
@@ -219,7 +225,7 @@ The 17.4.2 → 17.5.4 window (2026-08-20 to 2026-10-08) carried an unusually hea
 
 Two consequences reach beyond patching:
 
-- The 17.4.5 / 17.3.11 document-hash fix is what **broke legacy image and file links** created before 15.7.3 — see [RC-CC-02 — Control Center: General System Configuration](RC-CC-02_Control-Center-General-Configuration.md), Fix Legacy Image/File URL.
+- The 17.4.5 / 17.3.11 document-hash fix is what **broke legacy image and file links** created before 15.7.3 — see [RC-CC-02 — Control Center: General System Configuration](RC-CC-02_Control-Center-General-Configuration.md), Fix Legacy Image/File URL. The upgrade to 17.5.4 Standard / 17.3.18 LTS / 16.0.55 LTS repairs those links automatically.
 - The 2FA fix changes how **new** secrets are generated; secrets created before it stay weak until replaced. **Regenerate existing authenticator secrets after upgrading** — see [RC-CC-03 — Control Center: Security & Authentication](RC-CC-03_Control-Center-Security-and-Authentication.md) §3.1 for the procedure.
 
 > **Important:** Because LTS lines carry an older version prefix, an LTS instance can look alarmingly out of date to someone who does not know the release model. Judge currency by how far behind the head of your own line you are — not by comparing against a Standard version number.
@@ -230,7 +236,7 @@ Two consequences reach beyond patching:
 
 **Q: What REDCap version am I running?**
 
-**A:** Look at the footer of any REDCap page. Administrators can also see it on the Control Center home page, and any user with an API token can call the Export REDCap Version method — see [RC-API-44 — Export REDCap Version API](RC-API-44_Export-REDCap-Version.md). Note that none of these tell you which release line you are on; compare against the branch points in Section 3.1 to work that out.
+**A:** Look at the footer of any REDCap page. Administrators can also see it on the Control Center home page, and any user with an API token can call the Export REDCap Version method — see [RC-API-44 — Export REDCap Version API](RC-API-44_Export-REDCap-Version.md). Note that none of these names the release line you are on; compare against the branch points in Section 3.1 to work that out. On 17.x, the Control Center update list gives an indirect hint: upgrade buttons for your own line are green, and Standard-only versions are marked "(only for Standard Release)".
 
 **Q: What is the difference between REDCap LTS and Standard?**
 
@@ -246,7 +252,7 @@ Two consequences reach beyond patching:
 
 **Q: Should we switch from Standard to LTS, or the other way around?**
 
-**A:** It depends on whether functional change is expensive for you. If you operate under validation or regulatory obligations where every behaviour change triggers re-validation, LTS is designed for exactly that. If your users need features promptly and you have no validation regime, Standard suits better. It is not a decision about security — both lines are patched in parallel.
+**A:** It depends on whether functional change is expensive for you. If you operate under validation or regulatory obligations where every behaviour change triggers re-validation, LTS is designed for exactly that. If your users need features promptly and you have no validation regime, Standard suits better. It is not a decision about security — both lines are patched in parallel. Because REDCap cannot move to a lower version, LTS to Standard is possible at any time, but Standard to LTS has to wait until an LTS release numbered higher than your current version exists.
 
 **Q: How often do we need to upgrade?**
 
@@ -268,7 +274,7 @@ Two consequences reach beyond patching:
 
 **Letting the gap to the head of your line grow.** Skipping releases is normal; skipping them indefinitely is not. Upgrade prerequisites accumulate — minimum PHP versions and database charset requirements have both changed — so a long-deferred upgrade becomes a multi-step project rather than a maintenance task. Deferring also means every intermediate security fix remains unapplied.
 
-**Leaving old version directories on the server after upgrading.** The upgrade succeeds and the instance works, so the old directories are easy to forget. They remain reachable and carry the vulnerabilities that were fixed by upgrading, which substantially undoes the benefit of having upgraded.
+**Leaving old version directories on the server after upgrading.** The upgrade succeeds and the instance works, so the old directories are easy to forget. They stay on disk and carry the vulnerabilities that were fixed by upgrading; current versions block or redirect many requests to them, but deleting them is the only sure fix.
 
 ---
 

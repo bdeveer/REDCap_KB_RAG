@@ -6,12 +6,12 @@ applies_to:
 - Projects with Data Access Groups enabled
 - data entry users assigned to one or more DAGs
 requires: Any supported version
-verified_against: REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page
-  not re-captured
+verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — DAG behaviour
+  checked against source code; pages not re-captured
 prerequisites:
 - RC-DE-02 — Basic Data Entry
-version: '1.0'
-last_updated: '2026'
+version: '1.1'
+last_updated: 2026-11
 related:
 - id: RC-DAG-01
   title: Data Access Groups
@@ -50,11 +50,11 @@ The association between a record and a DAG. Once a record is assigned to a DAG, 
 
 **DAG Assignment (User)**
 
-The association between a REDCap user account and one or more DAGs. A user's DAG assignment determines which records they can access. Users with no DAG assignment can see all records in the project.
+The association between a REDCap user account and one or more DAGs. A user's DAG assignment determines which records they can access. Users with no DAG assignment can see all records in the project. REDCap administrators are not restricted by DAGs and also see all records.
 
 **Active DAG**
 
-When a user is assigned to multiple DAGs, the active DAG is the one currently in effect. Only records belonging to the active DAG are visible. The user can switch their active DAG between records.
+When a user is assigned to multiple DAGs, the active DAG is the one currently in effect. Only records belonging to the active DAG are visible. The user can switch their active DAG between records. If the user's switcher list includes **[No Assignment]**, they can also switch to having no active DAG, and then see all records.
 
 ---
 
@@ -62,11 +62,13 @@ When a user is assigned to multiple DAGs, the active DAG is the one currently in
 
 If your user account is assigned to exactly one DAG, the experience is straightforward:
 
-**Record visibility.** You can only see records that belong to your DAG. Records assigned to other DAGs are not visible to you anywhere in the project — not in the record list, the Record Status Dashboard, or search results.
+**Record visibility.** You can only see records that belong to your DAG. Records assigned to other DAGs, and records not assigned to any DAG, are not visible to you anywhere in the project — not in the record list, the Record Status Dashboard, or search results. If you open a link to a record outside your DAG, REDCap shows an error page instead of the record.
 
 **Record creation.** When you create a new record, it is automatically assigned to your DAG. No manual assignment step is required.
 
-**Record ID numbering.** If the project uses auto-numbering for record IDs and DAGs are enabled, record IDs are generated from a combination of your DAG's group identifier and a sequential number (e.g., `Site-A-001`, `Site-A-002`). The exact format depends on how the project was configured.
+**Record ID numbering.** If the project uses auto-numbering for record IDs and you are assigned to a DAG, each new record ID is your DAG's internal numeric ID, a hyphen, and the next number in sequence for that DAG (e.g., `98-1`, `98-2`). The numbers are not zero-padded, and the format is not configurable. The numeric prefix is not the DAG's name; REDCap shows each DAG's ID on the DAG page. Users with no DAG assignment get plain sequential numbers (`1`, `2`, `3`…).
+
+**Exports.** Data exports you run contain only your DAG's records and do not include a DAG column; that column appears only in exports run by users with no DAG assignment.
 
 ---
 
@@ -74,13 +76,17 @@ If your user account is assigned to exactly one DAG, the experience is straightf
 
 If your user account is assigned to more than one DAG, the experience involves an additional concept: the active DAG.
 
-**You are in one DAG at a time.** At any given moment, only one DAG is active for your session. You can only see and interact with records that belong to the currently active DAG.
+**You are in one DAG at a time.** At any given moment, only one DAG is active for you. You can only see and interact with records that belong to the currently active DAG. The choice is saved with your user rights in the project, not just for your session: it stays in effect after you log out and back in, and it also applies to API requests made with your token.
 
-**Switching your active DAG.** You can switch between your assigned DAGs at any time, provided you are not currently inside a record. Navigate out of any open record first, then click the blue **Switch** button displayed at the top of the screen and follow the prompts to select a different DAG. Once switched, you will see the records for the newly selected DAG.
+**Switching your active DAG.** You can switch between your assigned DAGs at any time, provided you are not currently inside a record. Navigate out of any open record first, then click the blue **Switch** button displayed at the top of the screen and follow the prompts to select a different DAG. Once switched, you will see the records for the newly selected DAG. Each switch is recorded in the project's Logging.
+
+- The switch banner appears only if you have more than one option to choose from. REDCap administrators never see it.
+- If your list includes **[No Assignment]**, you can switch to it. You then have no active DAG and see all records, as described in Section 5.
+- If a yellow **Incorrect setup for DAG Switcher!** warning appears instead, your DAG Switcher setup needs correcting. Contact your project manager.
 
 **Record creation and viewing after switching.** After switching to a different active DAG, creating new records and viewing existing records works exactly as it does in the single-DAG scenario — all records you see belong to the currently active DAG, and any new record you create is automatically assigned to it.
 
-> **Important:** You cannot switch your active DAG while you are inside a record. Navigate to the record list or Record Status Dashboard first, then switch.
+> **Important:** You cannot switch your active DAG while you are inside a record. While a record is open on an instrument or its Record Home Page, the **Switch** button stays visible but is greyed out, and hovering over it explains why. Navigate to the record list or Record Status Dashboard first, then switch.
 
 ---
 
@@ -88,19 +94,21 @@ If your user account is assigned to more than one DAG, the experience involves a
 
 If your user account is not assigned to any DAG, your behavior is different from DAG-assigned users in several ways. This configuration is typically reserved for project managers and data managers rather than standard data entry staff.
 
-**Record visibility.** You can see all records in the project, regardless of which DAG they belong to (or whether they belong to any DAG).
+**Record visibility.** You can see all records in the project, regardless of which DAG they belong to (or whether they belong to any DAG). The Record Status Dashboard offers a DAG filter so you can narrow the list to one group, and your data exports include a DAG column.
 
 **Record creation — automatic assignment.** Creating a new record does not automatically assign it to a DAG. The record initially exists without a DAG assignment.
 
-**Record creation — manual assignment at first instrument.** After creating the record and opening the first instrument, a DAG assignment dropdown appears in the top-right corner of the instrument. Use this dropdown to assign the record to the appropriate DAG. The assignment can also be left blank, in which case the record remains unassigned and visible to all users without a DAG restriction.
+**Record creation — manual assignment at the first instrument.** On the instrument you use to create the record (usually, but not necessarily, the first one), a DAG assignment dropdown appears at the top of the page. Use this dropdown to assign the record to the appropriate DAG. The assignment can also be left blank, in which case the record remains unassigned: visible to all users without a DAG restriction, but invisible to every DAG-assigned user. If your rights to that instrument are read-only, the dropdown is disabled. On instruments of a record that already exists, the dropdown is not shown; REDCap displays the record's DAG name instead, with a help popup pointing you to the Record Home Page for changes.
 
 **Editing DAG assignment for existing records.** Users with no DAG assignment can reassign existing records to a different DAG (or remove a DAG assignment). To do this:
 
 1. Navigate to the record's home page.
-2. Click the **Choose Action for Record** button.
-3. Select **Assign to Data Access Group** from the menu.
-4. Choose the desired DAG from the dropdown in the popup.
+2. Click the **Choose action for record** button.
+3. Select **Assign to Data Access Group** from the menu. If the record already has a DAG, the option reads **Assign to Data Access Group (or unassign/reassign)**.
+4. Choose the desired DAG from the dropdown in the popup. Choosing the DAG the record is already in returns an error.
 5. Click **Assign to Data Access Group** to confirm.
+
+The new DAG applies to the record's data in every event, and to its calendar entries. The change is recorded in the project's Logging.
 
 > **Note:** The ability to reassign record DAGs is a data management function. Confirm with your project manager whether this action is expected of you before making changes.
 
@@ -118,11 +126,11 @@ If your user account is not assigned to any DAG, your behavior is different from
 
 **Q: Can I move a record from one DAG to another?**
 
-**A:** Only users with no DAG assignment can reassign records between DAGs. If you are assigned to one or more DAGs, you cannot change a record's DAG assignment. Contact your project manager if a record needs to be reassigned.
+**A:** Only users with no DAG assignment can reassign records between DAGs. If you are assigned to one or more DAGs, you cannot change a record's DAG assignment. The exception is a DAG Switcher user whose list includes **[No Assignment]**: after switching to it, they have no DAG assignment and can reassign records. Otherwise, contact your project manager if a record needs to be reassigned.
 
 **Q: My record IDs look different from what I expected — they have a prefix I don't recognize. Why?**
 
-**A:** When auto-numbering is active and DAGs are enabled, REDCap generates record IDs from a combination of the DAG's group identifier and a sequential number. The prefix is your site's DAG identifier. This behavior is configured at the project level.
+**A:** When auto-numbering is active and you are assigned to a DAG, REDCap builds each new record ID from your DAG's internal numeric ID, a hyphen, and the next number for that DAG (e.g., `98-1`, `98-2`). The prefix is that numeric ID, not the DAG's name or unique group name; REDCap shows it on the DAG page. This format is built in and cannot be changed in the project settings.
 
 **Q: I have no DAG assignment. Does that mean I can edit records from any DAG?**
 
@@ -130,7 +138,7 @@ If your user account is not assigned to any DAG, your behavior is different from
 
 **Q: Can I switch DAGs while I am inside a record?**
 
-**A:** No. The option to switch your active DAG is only available when you are not inside a record. Save your work and navigate out of the current record first.
+**A:** No. The option to switch your active DAG is only available when you are not inside a record; while a record is open, the **Switch** button is greyed out. Save your work and navigate out of the current record first.
 
 ---
 
@@ -140,9 +148,9 @@ If your user account is not assigned to any DAG, your behavior is different from
 
 **Looking for records in the wrong active DAG.** The most common cause of "I can't find my record" for multi-DAG users is a stale active DAG selection. Always check the displayed active DAG before concluding that a record is missing.
 
-**Leaving a new record unassigned when no DAG is set.** Users with no DAG assignment must manually assign new records to a DAG at the first instrument. If you skip this step, the record remains unassigned — visible to all unassigned users but potentially outside normal workflows for DAG-specific sites.
+**Leaving a new record unassigned when no DAG is set.** Users with no DAG assignment must manually assign new records to a DAG at the first instrument. If you skip this step, the record remains unassigned — visible to all unassigned users but invisible to every DAG-assigned user, including the site staff who may need it.
 
-**Attempting to switch DAGs from within a record.** The DAG switch button is not available while a record is open. This is a system constraint, not a display error. Navigate back to the record list first.
+**Attempting to switch DAGs from within a record.** The DAG **Switch** button is greyed out while a record is open. This is a system constraint, not a display error. Navigate back to the record list first.
 
 ---
 
@@ -155,7 +163,7 @@ If your user account is not assigned to any DAG, your behavior is different from
 - **[RC-API-30 — Delete DAGs API](RC-API-30_Delete-DAGs.md)** — remove DAG definitions programmatically
 - **[RC-API-31 — Export User-DAG Assignments API](RC-API-31_Export-User-DAG-Assignments.md)** — retrieve which users are assigned to which DAGs
 - **[RC-API-32 — Import User-DAG Assignments API](RC-API-32_Import-User-DAG-Assignments.md)** — assign users to DAGs programmatically
-- **[RC-API-33 — Switch DAG API](RC-API-33_Switch-DAG.md)** — change the active DAG context for the token user programmatically
+- **[RC-API-33 — Switch DAG API](RC-API-33_Switch-DAG.md)** — change the active DAG context for the token user programmatically; this changes the user's saved active DAG, so the web interface switches too
 
 ---
 

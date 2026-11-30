@@ -273,3 +273,4 @@ version on every article, because each source-reviewed article gets a pinned
 | 9b MyCap II | MYCAP-05–08 (4) | Done 2026-11-28 (4 + 1 from the sweep) |
 | 9c Mobile, texting, messenger | MOB-01, TXT-01, MSG-01 (3) | Done 2026-11-30 (3; sweep found nothing) |
 | 9d Specialty | SENDIT-01, INTG-01, DDP-01, DE-06/07/08 (6; 2 per agent) | Done 2026-11-30 (6 + 3 from the sweep) |
+| 10 Leftovers | DE-03/09, IMP-02, SURV-11 (full); FD-09/10, OPS-01, INFRA-03, DSGN-01, LONG-03 (behaviour spot-check only) (10; 6 agents) | Done 2026-11-30 (10; sweep found nothing) |

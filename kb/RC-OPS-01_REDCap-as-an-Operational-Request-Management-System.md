@@ -7,10 +7,10 @@
 | **Domain** | Operational & Administrative Project Design |
 | **Applies To** | Classic (non-longitudinal) projects; institutions using REDCap for internal administrative workflows |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — REDCap behaviour checked against source code; design advice not re-reviewed; pages not re-captured |
 | **Prerequisite** | [RC-FD-01 — Form Design Overview](RC-FD-01_Form-Design-Overview.md); [RC-LONG-02 — Repeated Instruments & Events Setup](RC-LONG-02_Repeated-Instruments-and-Events-Setup.md); [RC-SURV-04 — Survey Link Types & Access Methods](RC-SURV-04_Survey-Link-Types-and-Access-Methods.md)|
-| **Version** | 1.0 |
-| **Last Updated** | 2026 |
+| **Version** | 1.1 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-LONG-02 — Repeated Instruments & Events Setup](RC-LONG-02_Repeated-Instruments-and-Events-Setup.md); [RC-SURV-04 — Survey Link Types & Access Methods](RC-SURV-04_Survey-Link-Types-and-Access-Methods.md); [RC-USER-02 — User Rights: Adding Users & Managing Roles](RC-USER-02_User-Rights-Adding-Users-and-Managing-Roles.md); Style Guide §4.1–4.3, §5.1 |
 | **Synonyms** | how to build a request intake system in redcap; using redcap for administrative workflows; ticketing or request management with redcap; design a form for internal requests and approvals; non-research use of redcap for operations; account administration workflow in redcap; how to set up a review and approval process; redcap as a help desk or intake tool |
@@ -47,7 +47,7 @@ Longitudinal mode is not necessary here and adds overhead — event setup, event
 
 Enable repeating instruments (not repeating events) for request types that may occur multiple times per record. For example, if a study account can accumulate multiple user addition requests over time, the user request instrument repeats and each addition is a separate instance.
 
-Set a **custom form label** on each repeating instrument to surface the key identifier for that instance. Without a label, the dashboard shows only "Instance 1", "Instance 2", etc., which is not useful when a record has many instances.
+Set a **custom form label** on each repeating instrument to surface the key identifier for that instance. Without a label, the instance lists (for example the repeating-instrument tables on the Record Home Page) show only the instance number, which is not useful when a record has many instances.
 
 Example custom labels:
 
@@ -65,10 +65,12 @@ See the Style Guide (Section 5.1) for detailed guidance on configuring custom fo
 
 Enable surveys so that requesters can complete intake forms without needing a REDCap account. The typical intake workflow is:
 
-1. Staff create a new record (with auto-numbering enabled) or the record is created on survey submission.
+1. Staff create a new record (with auto-numbering enabled).
 2. Staff send the appropriate survey link to the requester.
 3. Requester completes the intake form externally.
 4. Staff complete the admin-only review section in data entry mode.
+
+Only the first instrument can be a public survey that creates records on submission. In this design the first instrument (Section 3.1) is a staff form, so records are created by staff and the intake survey is sent as a record-specific link (for example from the survey's Survey options or the Participant List).
 
 Review fields should not be part of the survey — they are staff-only and should only appear in data entry mode.
 
@@ -172,7 +174,7 @@ Collect billing contact name, email, phone, and any relevant billing codes. If y
 
 **Section: Admin-Only Review**
 
-See Section 4 below. This section appears at the end of the instrument but is hidden from the requester via branching logic.
+See Section 4 below. This section appears at the end of the instrument. Branching logic alone does not hide it from the requester: the gate field is itself on the survey, and anything the requester types into it reveals the review fields. Add `@HIDDEN-SURVEY` to the gate field and every review field, or move the review block into a separate, non-survey instrument.
 
 ### 3.3 Instrument 3 — User Request (repeating)
 
@@ -193,7 +195,7 @@ Typical fields:
 
 **Role list:** Administrator, Biostatistician, Data Coordinator/Manager, Faculty Advisor, Investigator, Nurse Research Coordinator, Post Doc, Study Coordinator, Other.
 
-Use `@TODAY @READONLY` on the date field to auto-populate it when the form is first opened and prevent subsequent editing. This captures the submission timestamp without requiring staff to enter it manually.
+Use `@TODAY @READONLY` on the date field to auto-populate it when the form is first opened and prevent subsequent editing on the page. This captures the request date without requiring staff to enter it manually. `@TODAY` works only on a text field (with or without date validation), and `@READONLY` locks the field in the browser only — data imports and the API can still change the value.
 
 ### 3.4 Instrument 4 — Project Request (repeating)
 
@@ -215,9 +217,11 @@ Typical fields: batch email status (not selected / selected / processed), date o
 
 Each main instrument should have an admin-only review block that is **hidden from requesters** but visible to staff in data entry mode.
 
+If the instrument is also a survey, the reviewer identity field below is shown to the requester like any other survey field, and typing anything into it reveals the gated review fields. Add `@HIDDEN-SURVEY` to the identity field and to every review field so none of them appear on the survey, or keep the review block in a separate, non-survey instrument.
+
 ### 4.1 Implementation
 
-1. Add a **reviewer identity field** near the top of the review block. The reviewer types their own identifier (username, staff ID, or role name) when they begin the review.
+1. Add a **reviewer identity field** near the top of the review block. The reviewer types their own identifier (username, staff ID, or role name) when they begin the review. On a survey instrument, give it `@HIDDEN-SURVEY`.
 2. Gate all review fields on that identity field being non-empty:
 
 ```
@@ -232,7 +236,7 @@ Or, if using a role-based approach:
 
 3. Do **not** hardcode individual staff usernames or identifiers in branching logic expressions. Hardcoded identifiers are fragile (they break when staff change), hard to audit, and embed personnel information in the data dictionary. See Style Guide Section 4.1 for the rationale and preferred alternatives.
 
-> **Note:** Branching logic provides visual hiding — it prevents the review fields from appearing on the form. To prevent unauthorized editing, also configure user rights so that requesters (if they have REDCap accounts) do not have edit access to the review fields. The two controls work together: user rights protect the data; branching logic provides the clean visual separation.
+> **Note:** Branching logic provides visual hiding — it prevents the review fields from appearing on the form. It does not stop anyone with edit rights from changing them. User rights are set per instrument, not per field, so they can only protect review fields that live in their own instrument: put the review block in a separate instrument and give requesters (if they have REDCap accounts) No Access or Read Only on it. The two controls work together: user rights on that instrument protect the data; branching logic provides the clean visual separation.
 
 ### 4.2 Typical admin review fields
 
@@ -278,11 +282,11 @@ For new projects, Option B (repeating) is recommended. Option A may be acceptabl
 
 **Classic vs. longitudinal:** Use classic mode. Each record is a study account. The different request types (user, project) are repeating instruments within that record — not events. Adding longitudinal mode here provides no functional benefit and increases configuration overhead.
 
-**Survey vs. data entry form:** The intake instrument works well as a survey because requesters typically do not have REDCap accounts. Staff create the record (or it is auto-created on survey submission) and send the survey link; the requester completes it externally. Review fields are staff-only and must not be part of the survey instrument.
+**Survey vs. data entry form:** The intake instrument works well as a survey because requesters typically do not have REDCap accounts. Staff create the record (only a public survey on the first instrument can create records itself) and send the survey link; the requester completes it externally. Review fields are staff-only and must not be part of the survey instrument.
 
-**Branching logic vs. required fields:** Use branching logic to hide irrelevant sections (e.g., government billing fields when that payment path is not applicable) rather than leaving all fields visible and requiring users to enter "N/A." Hidden fields produce cleaner exports and a less cluttered form experience.
+**Branching logic vs. required fields:** Use branching logic to hide irrelevant sections (e.g., government billing fields when that payment path is not applicable) rather than leaving all fields visible and requiring users to enter "N/A." Hidden fields still appear as columns in exports, but they stay empty instead of filling with "N/A", and the form is less cluttered.
 
-**Admin visibility via branching vs. user rights:** These are complementary, not alternatives. Branching logic hides review fields visually from the form — including on surveys, where user rights do not apply. User rights prevent editing by users who do have project access. Both should be configured.
+**Admin visibility via branching vs. user rights:** These are complementary, not alternatives. Branching logic hides review fields visually from the form, but on a survey the requester can see and fill the gate field, so use `@HIDDEN-SURVEY` (or a separate instrument) there; user rights do not apply to survey respondents. User rights prevent editing by users who do have project access, but only per instrument, so they protect review fields only when those fields are in their own instrument. Both should be configured.
 
 ---
 
@@ -294,11 +298,11 @@ For new projects, Option B (repeating) is recommended. Option A may be acceptabl
 
 **Q: How do I prevent requesters from seeing the admin review fields if they do have a REDCap account?**
 
-**A:** Use branching logic on a reviewer identity field (Section 4.1) to hide review fields unless the reviewer has identified themselves. Additionally, configure user rights so that requesters have limited or no edit access to the review instrument.
+**A:** Branching logic on a reviewer identity field (Section 4.1) hides review fields unless the reviewer has identified themselves, but it does not stop editing. User rights are set per instrument, not per field, so the only way to protect the review fields is to put them in a separate instrument and give requesters No Access or Read Only on it.
 
 **Q: Can I pipe values from the study account instrument into the repeating user request instrument?**
 
-**A:** Yes. Piping between non-repeating and repeating instruments in a classic project works when the source variable is in a non-repeating instrument and the target is a field label or descriptive field in the repeating one. Use this to surface PI and contact info in the review section without requiring navigation. Note that piping from a repeating instrument *into* a non-repeating one is not reliably supported.
+**A:** Yes. Piping between non-repeating and repeating instruments in a classic project works when the source variable is in a non-repeating instrument and the target is a field label or descriptive field in the repeating one. Use this to surface PI and contact info in the review section without requiring navigation. Piping the other way, from a repeating instrument into a non-repeating one, also works and is predictable: without an instance qualifier it pipes instance 1, so add a qualifier such as `[user_name][last-instance]` or `[user_name][2]` to choose the instance you want.
 
 **Q: How do I handle multiple funding sources?**
 
@@ -306,7 +310,7 @@ For new projects, Option B (repeating) is recommended. Option A may be acceptabl
 
 **Q: Should the communications log instrument be repeating or a single notes field?**
 
-**A:** A repeating instrument gives each communication a discrete, timestamped record that can be filtered in reports. A notes field in the root instrument is simpler but conflates all communications into a single text blob. Use the repeating instrument approach if you need to report on communication activity; use a notes field if you only need an informal running log.
+**A:** A repeating instrument gives each communication a discrete record that can be filtered in reports. REDCap does not store a per-instance timestamp you can report on, so include a date field (for example with `@TODAY`) in the instrument. A notes field in the root instrument is simpler but conflates all communications into a single text blob. Use the repeating instrument approach if you need to report on communication activity; use a notes field if you only need an informal running log.
 
 ---
 
@@ -314,11 +318,11 @@ For new projects, Option B (repeating) is recommended. Option A may be acceptabl
 
 **Hardcoding staff identifiers in branching logic.** This is the most common design mistake in admin-only review sections. Hardcoded usernames or staff IDs break when personnel change and embed personal identifiers in the data dictionary. Use a role value or a non-empty check instead. See Style Guide Section 4.1.
 
-**Including review fields in the survey instrument.** If the same instrument is used both as a survey (for the requester) and for data entry (for staff), any fields visible on the survey will be visible to the requester — regardless of user rights. Move review fields behind branching logic that only activates when a reviewer has identified themselves, or place them in a separate non-survey instrument.
+**Including review fields in the survey instrument.** If the same instrument is used both as a survey (for the requester) and for data entry (for staff), any fields visible on the survey will be visible to the requester — regardless of user rights. Branching logic alone is not enough, because the reviewer identity field is on the survey too and the requester can fill it. Add `@HIDDEN-SURVEY` to the identity field and all review fields, or place them in a separate non-survey instrument.
 
 **Using a fixed funding slot design when the number of sources varies widely.** Fixed slots produce export rows with many empty columns for records with fewer sources than the maximum. If the number of funding sources per record varies significantly, use a repeating funding instrument.
 
-**Forgetting to set custom form labels on repeating instruments.** Without custom labels, the record status dashboard shows only "Instance 1", "Instance 2", etc. When a record has many instances, this makes it very difficult to locate a specific user or project request. Set custom labels during initial setup — it is much harder to retrofit once data exists.
+**Forgetting to set custom form labels on repeating instruments.** Without custom labels, the instance lists show only the instance number. When a record has many instances, this makes it very difficult to locate a specific user or project request. Set custom labels during initial setup. If you add one later, it still applies to existing instances, because the label is piped when the page is displayed.
 
 **Relying on branching logic alone for access control.** Branching logic hides fields visually but does not prevent API access or direct URL manipulation by users with edit rights. Always pair branching logic with appropriate user rights configuration.
 

@@ -1093,7 +1093,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-SURV-01 — Surveys – Basics
 
 **Inbound links (referenced by):**
-*(none)*
+- RC-LONG-03 — Longitudinal Clinical Research Design Patterns
 
 ---
 
@@ -4842,6 +4842,7 @@ Per-article prerequisites, outbound links, and inbound links for all KB articles
 - RC-RAND-02 — Randomization Setup Guide
 - RC-AT-06 — Autofill Action Tags
 - RC-SURV-04 — Survey Link Types & Access Methods
+- RC-DSGN-01 — REDCap Project Design Best Practices
 - RC-AT-09 — Action Tags: @CALCTEXT & @CALCDATE — Calculations
 - RC-PIPE-02 — Piping: Longitudinal, Repeated Instruments & Modifiers
 - RC-PIPE-10 — Smart Variables: Repeating Instruments and Events
