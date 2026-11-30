@@ -165,7 +165,7 @@ Maximum size (in MB) for a file uploaded via a File Upload field on a data entry
 ### Send-It
 
 **Enable Send-It**
-Send-It allows users to securely transfer files to other recipients via a temporary expiring link. It can be enabled for all REDCap locations, or restricted to specific areas. Files are deleted from the server when their link expires.
+Send-It allows users to securely transfer files to other recipients via a temporary expiring link. It can be enabled for all REDCap locations, or restricted to specific areas. Files uploaded on the Send-It page are deleted from the server after their link expires; files sent from a project's File Repository or a file upload field stay in the project, and only the link expires.
 
 Options:
 - *Disabled*
@@ -224,7 +224,7 @@ Vary them based on context. The File Repository typically allows larger files (e
 ## 4. Related Articles
 
 - [RC-CC-02 — Control Center: General System Configuration](RC-CC-02_Control-Center-General-Configuration.md) (system configuration and performance settings)
-- [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (Send-It and other file-related module configuration)
+- [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) (other optional modules and services)
 - [RC-FILE-01 — File Repository](RC-FILE-01_File-Repository.md) (file storage user guide and workflows)
 - RC-FILE-02 — File Upload Fields (file upload field configuration and constraints)
 - [RC-INST-01 — Institution-Specific Settings & Policies — Production](RC-INST-01_Institution-Specific-Settings-and-Policies.md) (file storage policy considerations)

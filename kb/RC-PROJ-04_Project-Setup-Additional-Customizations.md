@@ -321,7 +321,7 @@ The DET is an advanced integration feature intended for technical users or devel
 
 **Key points:**
 - Only one URL can be configured per project.
-- The DET fires on interactive data entry and survey submissions. CSV imports, API imports, and Mobile App imports do not trigger it; merging records in the Data Comparison Tool does.
+- The DET fires on interactive data entry and survey submissions. CSV imports, API imports, and Mobile App imports do not trigger it; randomizing a record and merging records in the Data Comparison Tool do.
 - The URL can include piped values (for example, `[record-name]`) and may be given as a relative path.
 - The URL must be accessible from the REDCap server and capable of receiving HTTP POST requests.
 - The field is available only if a REDCap administrator has enabled the Data Entry Trigger at the system level.

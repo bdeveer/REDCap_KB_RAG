@@ -7,10 +7,10 @@
 | **Domain** | Data Entry |
 | **Applies To** | All REDCap project types; data entry users |
 | **Requires** | Any supported version |
-| **Verified Against** | REDCap v17.4.1 (Standard) / v17.3.7 (LTS) — changelog review; page not re-captured |
+| **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — ontology field behaviour checked against source code; pages not re-captured |
 | **Prerequisite** | [RC-DE-05 — Field Validations](RC-DE-05_Field-Validations.md) |
-| **Version** | 1.1 |
-| **Last Updated** | 2026-08 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-11 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-DE-05 — Field Validations](RC-DE-05_Field-Validations.md); [RC-DE-02 — Basic Data Entry](RC-DE-02_Basic-Data-Entry.md); [RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md) |
 | **Synonyms** | how do i search a medical terminology field; use icd-10 rxnorm or loinc lookup in redcap; bioportal ontology field data entry; enter a diagnosis or medication using a controlled vocabulary; search standardized clinical codes during data entry; ontology field type how to use; pick a coded term from a lookup table; bio-medical ontology autocomplete field |
@@ -31,7 +31,7 @@ A standardized, hierarchical vocabulary of terms used to describe concepts in a 
 
 **BioPortal**
 
-The third-party server that hosts the ontology databases REDCap queries. BioPortal is maintained by the National Center for Biomedical Ontology. REDCap sends search queries to BioPortal in real time when you type in an ontology field.
+The third-party server that hosts the ontology databases REDCap queries. BioPortal is maintained by the National Center for Biomedical Ontology. When you type in an ontology field, your browser asks the REDCap server, and the **REDCap server** sends the search query to BioPortal in real time. Your own computer never contacts BioPortal directly.
 
 **Ontology Code**
 
@@ -39,7 +39,11 @@ A unique identifier assigned to each term within an ontology (e.g., `E11` for Ty
 
 **Controlled Vocabulary**
 
-A fixed, curated set of terms. Ontology fields enforce controlled vocabulary — you must select from the lookup results rather than entering arbitrary free text.
+A fixed, curated set of terms. On data entry forms and surveys, ontology fields enforce controlled vocabulary — you must select from the lookup results rather than entering arbitrary free text. (Data imports are not checked against the ontology; see Section 5.)
+
+**What is stored**
+
+REDCap stores the selected term's **code** as the field value and displays the descriptive label next to it (the label is kept by REDCap so it does not have to be looked up again). Raw data exports therefore contain the code; exports with labels, reports, PDFs and piping show the label.
 
 ---
 
@@ -51,13 +55,21 @@ A fixed, curated set of terms. Ontology fields enforce controlled vocabulary —
 
 Using an ontology field is similar to using a search engine. The field looks like a text box but behaves differently from a standard validated field.
 
-**Step 1: Start typing.** Click the ontology field and begin typing either the descriptive name of the concept or its corresponding code. Results matching your entry will appear as a dropdown list below the field.
+**Step 1: Start typing.** Click the ontology field and begin typing either the descriptive name of the concept or its corresponding code. The search starts once you have typed at least **2 characters**, and results appear as a dropdown list below the field.
 
-**Step 2: Review the results.** The dropdown shows terms from the configured ontology that match your search. Each result typically displays both the term's descriptive name and its code.
+**Step 2: Review the results.** The dropdown shows up to **20** terms from the configured ontology that match your search. Each result typically displays both the term's descriptive name and its code. If the term you want is not listed, type more of it to narrow the search.
 
 **Step 3: Select a match.** Click the result that best matches what you intend to record. The field is populated with the selected term. You cannot manually type a final value — the value must be selected from the lookup results.
 
-> **Note:** If your search returns no results, try alternative spellings, broader terms, or the numeric code directly. If the ontology field is not returning results at all, this may indicate a connectivity issue with BioPortal — contact your project manager or REDCap support.
+> **Note:** If your search returns no results, try alternative spellings, broader terms, or the numeric code directly. If the ontology field is not returning results at all, this may indicate a connectivity issue between the REDCap server and BioPortal — contact your project manager or REDCap support.
+
+**On surveys.** Ontology fields work on surveys in the same way. On a public survey protected by a CAPTCHA, the search only works after the respondent has passed the CAPTCHA.
+
+**Missing data codes.** If the project defines missing data codes, they can be used on an ontology field like on any other field.
+
+#### Setting up an ontology field (project designers)
+
+In the Online Designer, an ontology field is a **Text Box** field with a biomedical ontology selected instead of a validation type. In a data dictionary, put `BIOPORTAL:ACRONYM` in the **Choices, Calculations, OR Slider Labels** column of a Text field, where ACRONYM is the BioPortal acronym of the ontology (for example `BIOPORTAL:ICD10CM`). The option only appears if your REDCap administrators have set up BioPortal (see Section 7).
 
 ---
 
@@ -68,7 +80,7 @@ Using an ontology field is similar to using a search engine. The field looks lik
 ICD-9 and ICD-10 are the standard vocabularies for recording diagnoses and health conditions. They allow you to record diagnoses at varying levels of specificity:
 
 - Broad categories (e.g., "Diabetes mellitus, Type 2" — E11)
-- Highly specific diagnoses (e.g., "Type 2 diabetes mellitus with diabetic chronic kidney disease, stage 3a" — E11.2211)
+- More specific diagnoses (e.g., E11.22 — "Type 2 diabetes mellitus with diabetic chronic kidney disease")
 
 You can search by descriptive text or by the ICD code directly. ICD-10 is the current standard in most countries; ICD-9 remains available for historical or legacy data.
 
@@ -97,7 +109,11 @@ LOINC is the standard vocabulary for laboratory tests, clinical observations, an
 
 **Q: Can I type a free-text value into an ontology field instead of selecting from the lookup?**
 
-**A:** No. Ontology fields require you to select a term from the lookup results. You cannot manually enter an arbitrary value. If no appropriate term exists in the ontology, contact your project manager — they may be able to add a free-text fallback field or select a different ontology.
+**A:** Not on a data entry form or survey. Ontology fields require you to select a term from the lookup results there. If no appropriate term exists in the ontology, contact your project manager — they may be able to add a free-text fallback field or select a different ontology. Note that data imports (Data Import Tool or API) are **not** checked against the ontology, so imported free text is accepted as-is — check imported values carefully.
+
+**Q: Why does my export show a code instead of the term name?**
+
+**A:** REDCap stores the code. A raw export gives the code; choose an export with labels, or use a report, PDF or piping, to see the descriptive label.
 
 **Q: The ontology field is not returning any results when I type. What should I do?**
 
@@ -125,7 +141,9 @@ LOINC is the standard vocabulary for laboratory tests, clinical observations, an
 
 **Assuming LOINC captures lab result values.** LOINC identifies the test performed, not the result. Lab result values (e.g., a creatinine level of 1.2 mg/dL) must be recorded in a separate field.
 
-**Not checking the connectivity to BioPortal before data entry sessions.** Ontology fields depend on a live connection to an external server. If BioPortal is unreachable, the fields will not function. Verify connectivity early in a data entry session, especially in environments with restricted internet access.
+**Not checking the connectivity to BioPortal before data entry sessions.** Ontology fields depend on a live connection to an external server. If BioPortal is unreachable, the fields will not function. Verify connectivity early in a data entry session. Because it is the REDCap server that queries BioPortal, "restricted internet access" here means the server's network, not yours — if lookups fail for everyone, ask your REDCap administrator.
+
+**Assuming imported data was validated.** Values loaded through a data import are not checked against the ontology. Review imported ontology fields for free text or invalid codes.
 
 ---
 
@@ -134,8 +152,8 @@ LOINC is the standard vocabulary for laboratory tests, clinical observations, an
 Bio-medical ontology field lookup depends on two system-level requirements that must be configured by a REDCap administrator:
 
 1. **Auto-Suggest for Biomedical Ontologies must be enabled** — This feature toggle is in the Control Center under System Configuration → Modules/Services Configuration (see **[RC-CC-06 — Control Center: Modules & Services Configuration](RC-CC-06_Control-Center-Modules-and-Services.md)**). When disabled, no ontology lookup is available in any project.
-2. **A valid BioPortal API key must be entered** — The BioPortal integration requires an API key from [BioPortal](https://bioportal.bioontology.org/). This key is entered in the same Modules/Services Configuration page. Without a valid key, ontology lookups will fail even if the feature is enabled.
-3. **Outbound network access to BioPortal** — The REDCap server must be able to make HTTP requests to `https://data.bioontology.org/`. Servers in restricted-network environments may need a firewall rule added.
+2. **A valid BioPortal API key must be entered** — The BioPortal integration requires an API key from [BioPortal](https://bioportal.bioontology.org/). There is **one system-wide token**, set by administrators in the same Modules/Services Configuration page (administrators can also enter it from the Online Designer). Individual users do not need their own token. Without a valid key, ontology lookups will fail even if the feature is enabled.
+3. **Outbound network access to BioPortal** — The REDCap server must be able to make HTTP requests to `https://data.bioontology.org/`. Servers in restricted-network environments may need a firewall rule added. If the server is not allowed to make outbound connections at all, the ontology option is hidden in the Online Designer.
 
 If ontology fields are not appearing in your instruments or the lookup returns no results, contact your REDCap administrator to verify all three requirements.
 

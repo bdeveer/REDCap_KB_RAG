@@ -106,7 +106,7 @@ After enabling DRW, two additional settings become available in the same customi
 
 **DRW user rights.** Enabling DRW adds a new user rights setting to every user and user role in the project. Existing users (including the project creator) start at **No Access**; users added afterwards through **Add User** default to **View Only**. Either way, users cannot open, respond to or close queries until you set their DRW rights for each user or role on the **User Rights** page. See Section 4.
 
-> **Note:** The Field Comment Log mode has its own option for whether users may edit or delete their own comments. It does not apply to DRW. See [RC-DE-08 — Field Comment Log](RC-DE-08_Field-Comment-Log.md).
+> **Note:** The Field Comment Log mode has its own option for whether users may edit or delete Field Comments. It does not apply to DRW. See [RC-DE-08 — Field Comment Log](RC-DE-08_Field-Comment-Log.md).
 
 ---
 
