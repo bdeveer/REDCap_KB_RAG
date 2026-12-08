@@ -10,8 +10,8 @@ verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — Cl
 prerequisites:
 - 'RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center
   Setup'
-version: '1.3'
-last_updated: 2026-11
+version: '1.4'
+last_updated: 2026-12
 related:
 - id: RC-CDIS-01
   title: 'Clinical Data Interoperability Services: Overview & Control Center Setup'
@@ -30,6 +30,10 @@ synonyms:
 - map ehr fields to redcap fields cdp
 - patient-by-patient clinical data import
 - cdp adjudication workflow
+- cdp most recent lab value
+- cdp day offset project-wide
+- cdp result date not saved
+- cdp country of birth
 ---
 
 > **Prerequisite:** CDIS must be configured at the system level before CDP can be used. See [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md).
@@ -71,7 +75,9 @@ CDP supports two types of mapped fields:
 
 **One-time (non-temporal) fields** — Data that exists once per patient (e.g., demographics). This data is fetched immediately when a patient is added to the project via the EHR Launch.
 
-**Temporal fields** — Data that repeats over time (e.g., lab results, vitals). These fields require an associated REDCap date or date/time field (a Text Box with date or datetime validation). Data is only retrieved once the associated date field has a value. The date field and a configured **day offset** together define the time window for the query. The project's **Default day offset** is 7 days, and each offset can look before the date (**-**), after it (**+**) or both ways (**±**).
+**Temporal fields** — Data that repeats over time (e.g., lab results, vitals). These fields require an associated REDCap date or date/time field (a Text Box with date or datetime validation). Data is only retrieved once the associated date field has a value. The date field and the project's **day offset** together define the time window for the query. The offset defaults to 7 days, can be at most **365 days**, and looks before the date (**-**), after it (**+**) or both ways (**±**).
+
+> **Important:** The day offset and its direction are **one project-wide setting** on the mapping page, not a setting per mapping. Every temporal mapping uses the same offset; only the anchor date field differs. A user can change the offset for one review session in the adjudication window, but that doesn't change the saved setting.
 
 Example: If the associated date field contains `2024-03-15` and the day offset is `1`, REDCap queries the EHR for values from `2024-03-14` through `2024-03-16`. Values outside this range are ignored.
 
@@ -83,6 +89,20 @@ Example: If the associated date field contains `2024-03-15` and the day offset i
 - Mappings can be adjusted at any time in a CDP project. Changing the mappings resets each record's fetch status, so data for all records is fetched again.
 - Only one REDCap field can be mapped to the patient identifier (MRN).
 - Checkbox, File Upload, Descriptive Text, SQL and instrument status (Complete?) fields cannot be mapped.
+- **Blood pressure** comes as separate source fields: **Systolic blood pressure** (LOINC 8480-6) and **Diastolic blood pressure** (8462-4), plus position-specific variants. Map each to its own REDCap field; a single "120/80" field can't receive both.
+
+## Designing temporal pulls: baseline and most-recent values
+
+Studies often want a baseline value (around a first visit) and a "most recent" value for the same lab or vital sign. CDP can only partly do this:
+
+- **The anchor date must have a value.** Use a plain date field that someone fills in or imports. Don't use **@TODAY** or **@NOW** as the anchor: those fill in only when someone opens the form while the field is empty, then keep that date. Records nobody reopens never get an anchor, so nothing is pulled for them.
+- **"Latest" means latest within the window**, never latest overall. With a 365-day maximum offset, a result older than a year before the anchor isn't found. A cohort whose visits span several years can't get every patient's most recent value from one window.
+- **Overlapping windows return the same result.** If the baseline and most-recent windows overlap, both fields can pick the same result, and you can't tell "no newer test" from "same value". Because the offset is project-wide, widening it for the most-recent pull also widens the baseline window. Use **Nearest value (based on timestamp)** as the baseline field's preselect strategy, so it picks the result closest to the first visit.
+- **CDP doesn't save a result's date.** The adjudication screen shows each value's date and time, but only the value is saved to the mapped field; no source field carries the timestamp. If the date matters, add a date field next to the value and fill it in by hand during adjudication.
+
+When a study needs each patient's most recent value **with its date**, regardless of how long ago it was, a one-time data extract from the EHR, imported into REDCap, is usually the better route.
+
+> **Institution-specific:** Who handles one-time EHR data extracts, and how to request one, varies by institution. Ask your REDCap administrator.
 
 ## Preview Fields
 
@@ -100,6 +120,18 @@ When mapping a field for clinical notes:
 ## Demography Field Coding
 
 For the fields **race**, **sex**, and **ethnicity**, CDP requires that answer choices be coded using specific standardized values aligned with FHIR terminology. The required code lists are shown in the CDP **"Tell me more"** dialog on the Project Setup page; your REDCap administrator can also provide them.
+
+CDP does not translate codes. It compares the code the EHR sends (for example `2135-2` for Hispanic or Latino, `2186-5` for Not Hispanic or Latino) with the field's choice codes, and only an exact match imports. An ethnicity field coded `0, Hispanic or Latino | 1, Not Hispanic or Latino` never matches. In a production project that already has data, don't recode the existing field (that changes the meaning of saved values). Add a new field with the standard codes, for example:
+
+`2135-2, Hispanic or Latino | 2186-5, Not Hispanic or Latino | UNK, Unknown`
+
+and map that one instead. Branching logic or calculations that compare the coded field with `'0'`, `'1'` and so on must be updated too.
+
+### Available demographic fields
+
+The demographic source fields CDP can map are: MRN and FHIR ID; first and last name; date of birth; sex, legal sex, sex for clinical use and gender identity (with code and text variants); race (first value, or all coded values); ethnicity; address (street, city, district/county, state, postal code, country); home and mobile phone numbers; email addresses; preferred language; pronouns; marital status; deceased flag and date of death; general practitioner; managing organization; and up to three emergency contacts (name, relationship, phone).
+
+**Address (country)** is the country of the patient's current address. There is **no country of birth or place of birth** field: CDP doesn't read the FHIR Patient `birthPlace` extension. Collect country of origin in a regular field, or include it in an EHR data extract if your EHR records it.
 
 ### Expanded demographic mappings
 
@@ -253,6 +285,18 @@ REDCap pre-selects a value where it can (one matching REDCap, else the field's p
 **Q: Does every value pulled from the EHR have to be reviewed by a person?**
 Only with the default **Manual** adjudication method. With **Instant**, a user saves all pending data for a Record Status Dashboard page in one step; with **Automatic**, a background job saves newly pulled data every few minutes with no review. Both need a preselect strategy on every temporal field and the system-wide Instant Adjudication option (on by default).
 
+**Q: How do I pull each patient's most recent lab value?**
+Only within one window: anchor the field to a date that has a value (not @TODAY), set the preselect strategy to **Latest**, and remember the offset is at most 365 days and applies to every temporal mapping in the project. Results older than the window aren't found. For most-recent values regardless of age, use a one-time EHR data extract instead.
+
+**Q: Can CDP save the date of the lab result it imports?**
+No. The adjudication screen shows each value's date and time, but only the value is saved. Add a separate date field and fill it in by hand during adjudication if you need it.
+
+**Q: Why doesn't my ethnicity (or race or sex) field get any data?**
+The field's choice codes must be the standard codes the EHR sends (for example `2135-2` and `2186-5` for ethnicity). CDP matches codes exactly and doesn't translate. Use the code lists in the CDP **"Tell me more"** dialog; in a production project with data, add a new correctly coded field rather than recoding the old one.
+
+**Q: Can CDP pull a patient's country of birth or country of origin?**
+No. CDP can pull the country of the patient's current address, but not birthplace.
+
 **Q: Can clinical notes be imported in any format?**
 No. CDP only imports clinical notes if they are in HTML format. If your EHR stores notes in other formats (plain text, PDF, etc.), you cannot import them via CDP. Use the Clinical Data Mart (CDM) instead, which accepts notes in any format.
 
@@ -265,6 +309,10 @@ No. CDP only imports clinical notes if they are in HTML format. If your EHR stor
 **Not understanding the difference between EHR Launch and REDCap-side access.** EHR Launch (opening REDCap from inside the EHR) is the usual way to get the initial OAuth2 authorization (a **Standalone Launch** from the project may also work, depending on your institution's EHR app registration). After that, users can access CDP from a regular browser. A common mistake is assuming users must always launch from the EHR. Once authorized, users have the flexibility to use either method.
 
 **Using day offsets that are too narrow for temporal fields.** The day offset defines a ± window around a date (e.g., ±1 day means 3 days total). If you set too narrow a window, relevant lab results or vitals that fall outside the range will be missed. Discuss appropriate windows with your clinical team before mapping temporal fields.
+
+**Expecting a different day offset per mapping.** The offset is one project-wide setting (maximum 365 days). Widening it for a "most recent" field also widens the window for every baseline field. Set baseline fields to **Nearest value (based on timestamp)** and check the pre-selections.
+
+**Using @TODAY as the anchor date for temporal fields.** @TODAY fills in only when someone opens the form while the field is empty, then keeps that date. Most records end up with no anchor (so nothing is pulled) or a stale one. Use a plain date field that you fill in or import.
 
 **Assigning demography fields without using the correct FHIR terminology codes.** If you map race, sex, or ethnicity fields without the required standardized FHIR code lists, REDCap still lets you save the mapping, but the EHR values will not match your answer choices and will not import cleanly (they show up as problems at adjudication). Use the code lists in the CDP "Tell me more" dialog on the Project Setup page, or ask your REDCap administrator.
 

@@ -9,8 +9,8 @@
 | **Requires** | Any supported version with CDIS enabled |
 | **Verified Against** | REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — CDP and CDM comparison behaviour checked against source code; pages not re-captured |
 | **Prerequisite** | [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md)|
-| **Version** | 1.1 |
-| **Last Updated** | 2026-11 |
+| **Version** | 1.2 |
+| **Last Updated** | 2026-12 |
 | **Author** | [See KB-SOURCE-ATTESTATION.md](KB-SOURCE-ATTESTATION.md) |
 | **Related Topics** | [RC-CDIS-02 — Clinical Data Pull (CDP): Setup and Usage](RC-CDIS-02_Clinical-Data-Pull-Setup-and-Usage.md); [RC-CDIS-03 — Clinical Data Mart (CDM): Setup and Usage](RC-CDIS-03_Clinical-Data-Mart-Setup-and-Usage.md); [RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center Setup](RC-CDIS-01_Clinical-Data-Interoperability-Services-Overview-and-Setup.md)|
 | **Synonyms** | should i use cdp or cdm for my project; compare clinical data pull and clinical data mart; which cdis module is right for my study; cdp vs cdm differences; bulk import versus patient-by-patient ehr import; choose between data pull and data mart; feature comparison clinical data modules; when to use clinical data pull or data mart |
@@ -48,7 +48,7 @@ Clinical Data Pull (CDP) and Clinical Data Mart (CDM) are two distinct modules b
 | **Mapping required?** | Yes — a user with the CDP "Setup / Mapping" right must map EHR fields to REDCap fields before any data can be pulled | No mapping — the instruments are pre-defined; the user's configuration selects the MRNs, a date range and the EHR fields to pull |
 | **Project structure** | User-defined; project must already have instruments and fields created before mapping (checkbox, file upload, descriptive, SQL and form status fields cannot be mapped) | Fixed classic-project template: a Project Settings form, Demography, and 22 repeating clinical-data instruments (vital signs, labs, medications, allergies, encounters, immunizations and more); MRN is the secondary unique field |
 | **Mapping complexity** | Flexible — supports one-to-many, many-to-one, and many-to-many mappings | Not applicable |
-| **Temporal data handling** | Temporal fields (labs, vitals) require an associated date or datetime-validated field; data is queried within a day offset window (project default 7 days, before/after/±) | The configuration's date range applies to date-filtered categories (by default vitals, labs, encounters, immunizations, core characteristics); start/end dates entered per record on the Project Settings form override it |
+| **Temporal data handling** | Temporal fields (labs, vitals) require an associated date or datetime-validated field; data is queried within a day offset window (one project-wide setting for all temporal mappings: default 7 days, maximum 365, before/after/±) | The configuration's date range applies to date-filtered categories (by default vitals, labs, encounters, immunizations, core characteristics); start/end dates entered per record on the Project Settings form override it |
 | **List data (allergies, medications, problem list)** | Merged per category into a Notes/Paragraph field | Each value is stored as a separate repeating instance |
 | **Mapping adjustable after setup?** | Yes — at any time; changing mappings resets fetch status, so data is fetched again | Only as a new configuration revision, if an admin has turned on "Users can request changes to their Data Mart configuration"; each revision needs admin approval |
 

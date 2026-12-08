@@ -10,8 +10,8 @@ verified_against: REDCap v17.6.5 (Standard) / v17.3.31 and v16.0.61 (LTS) — CD
 prerequisites:
 - 'RC-CDIS-01 — Clinical Data Interoperability Services: Overview & Control Center
   Setup'
-version: '1.1'
-last_updated: 2026-11
+version: '1.2'
+last_updated: 2026-12
 related:
 - id: RC-CDIS-02
   title: 'Clinical Data Pull (CDP): Setup and Usage'
@@ -63,7 +63,7 @@ Clinical Data Pull (CDP) and Clinical Data Mart (CDM) are two distinct modules b
 | **Mapping required?** | Yes — a user with the CDP "Setup / Mapping" right must map EHR fields to REDCap fields before any data can be pulled | No mapping — the instruments are pre-defined; the user's configuration selects the MRNs, a date range and the EHR fields to pull |
 | **Project structure** | User-defined; project must already have instruments and fields created before mapping (checkbox, file upload, descriptive, SQL and form status fields cannot be mapped) | Fixed classic-project template: a Project Settings form, Demography, and 22 repeating clinical-data instruments (vital signs, labs, medications, allergies, encounters, immunizations and more); MRN is the secondary unique field |
 | **Mapping complexity** | Flexible — supports one-to-many, many-to-one, and many-to-many mappings | Not applicable |
-| **Temporal data handling** | Temporal fields (labs, vitals) require an associated date or datetime-validated field; data is queried within a day offset window (project default 7 days, before/after/±) | The configuration's date range applies to date-filtered categories (by default vitals, labs, encounters, immunizations, core characteristics); start/end dates entered per record on the Project Settings form override it |
+| **Temporal data handling** | Temporal fields (labs, vitals) require an associated date or datetime-validated field; data is queried within a day offset window (one project-wide setting for all temporal mappings: default 7 days, maximum 365, before/after/±) | The configuration's date range applies to date-filtered categories (by default vitals, labs, encounters, immunizations, core characteristics); start/end dates entered per record on the Project Settings form override it |
 | **List data (allergies, medications, problem list)** | Merged per category into a Notes/Paragraph field | Each value is stored as a separate repeating instance |
 | **Mapping adjustable after setup?** | Yes — at any time; changing mappings resets fetch status, so data is fetched again | Only as a new configuration revision, if an admin has turned on "Users can request changes to their Data Mart configuration"; each revision needs admin approval |
 
