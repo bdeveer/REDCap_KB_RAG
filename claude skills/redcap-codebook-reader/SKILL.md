@@ -19,7 +19,7 @@ description: |
 
 # REDCap Codebook Reader Skill
 
-> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `references/CONNECTOR-RULES.md` (bundled with this skill; the source copy is `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo) and follow it — confirm the connector and PID, flag production, stay read-only unless the user explicitly confirms a write on a non-production connector, and never expose the API token.
+> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo (ask the user where their copy is if you don't know) and follow it — confirm the connector and PID, flag production, stay read-only unless a human user explicitly authorizes a write or delete after you warn them of its consequences, and never expose the API token.
 
 This skill reads a REDCap **Codebook PDF** and produces either a
 human-readable narrative summary or a complete LLM-context dump of the

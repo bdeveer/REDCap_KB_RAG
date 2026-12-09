@@ -15,7 +15,7 @@ description: >
 
 # REDCap Longitudinal Builder Skill
 
-> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `references/CONNECTOR-RULES.md` (bundled with this skill; the source copy is `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo) and follow it — confirm the connector and PID, flag production, stay read-only unless the user explicitly confirms a write on a non-production connector, and never expose the API token.
+> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo (ask the user where their copy is if you don't know) and follow it — confirm the connector and PID, flag production, stay read-only unless a human user explicitly authorizes a write or delete after you warn them of its consequences, and never expose the API token.
 
 This skill guides you through collecting the information needed to generate the three
 REDCap longitudinal project CSV files, then produces them ready for import.
@@ -342,10 +342,10 @@ connectors instead of uploading themselves:
 1. **First export the current state** from the target project: `export_arms`,
    `export_events`, `export_instrument_event_mappings`. Merge new rows into the existing
    mapping rather than importing the generated file alone, and show the user the diff.
-2. **Only import on connectors the connector map (`~/.claude/redcap-connectors.md`) marks as non-production** —
-   and only after the user
-   explicitly confirms the target project and the import.
-3. **Never import on production connectors.** For those, hand the user the files to upload themselves.
+2. **Warn, then wait for an explicit yes** (CONNECTOR-RULES section 3): name the connector, PID and
+   project status, say what each import adds or replaces, and give the backup path. Import only
+   after the user authorizes it. This applies on production servers too.
+3. **If the user would rather not authorize it,** hand them the files to upload themselves.
 4. Import in order arms → events → mappings; after events, run `export_events` and use the
    real `unique_event_name` values in the mapping before importing it.
 

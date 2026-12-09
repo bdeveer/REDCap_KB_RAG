@@ -218,7 +218,7 @@ The `claude skills/` directory contains Claude skills (installed into Claude Cod
 | `redcap-project-analyzer` | Read-only design audit of a live project through the REDCap MCP connectors (metadata exports only) |
 | `redcap-syntax` | Write, fix, or explain REDCap expressions — branching logic, calculated fields, @CALCTEXT, @CALCDATE |
 
-`redcap-dd-builder` and `redcap-dd-fixer` import `redcap-data-dictionary/scripts/dd_common.py`, so install all three together. Every skill that can call the REDCap MCP connectors follows `claude skills/CONNECTOR-RULES.md` (confirm connector and PID, read-only by default, no writes on production, never expose tokens).
+`redcap-dd-builder` and `redcap-dd-fixer` import `redcap-data-dictionary/scripts/dd_common.py`, so install all three together. Every skill that can call the REDCap MCP connectors follows `claude skills/CONNECTOR-RULES.md` (confirm connector and PID, read-only by default on every connector, writes and deletes only after a human user authorizes them following a warning about the consequences, never expose tokens).
 
 **Installing:** link each skill into `~/.claude/skills`, pointing at its folder here, so edits in the repo take effect immediately and git is the version history.
 

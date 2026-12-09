@@ -6,9 +6,9 @@ description: |
 
 # REDCap Data Dictionary Fixer
 
-> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `references/CONNECTOR-RULES.md` (bundled with this skill; the source copy is `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo) and follow it — confirm the connector and PID, flag production, stay read-only unless the user explicitly confirms a write on a non-production connector, and never expose the API token.
+> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo (ask the user where their copy is if you don't know) and follow it — confirm the connector and PID, flag production, stay read-only unless a human user explicitly authorizes a write or delete after you warn them of its consequences, and never expose the API token.
 
-**Working from a live project.** If the user names a project instead of attaching a CSV, pull the DD with `export_metadata`, save the JSON to a file and run the fixer on it (the output CSV uses the standard upload headers). Hand the fixed CSV to the user to upload on the project's **Data Dictionary** page. Do not call `import_metadata` yourself unless the user asks for it on a non-production connector — it replaces the entire data dictionary.
+**Working from a live project.** If the user names a project instead of attaching a CSV, pull the DD with `export_metadata`, save the JSON to a file and run the fixer on it (the output CSV uses the standard upload headers). Hand the fixed CSV to the user to upload on the project's **Data Dictionary** page. Do not call `import_metadata` yourself unless the user asks for it, and then only after warning them that it replaces the entire data dictionary and getting their explicit yes (CONNECTOR-RULES section 3).
 
 This skill diagnoses issues in a REDCap Data Dictionary CSV, applies safe automatic corrections, flags remaining problems that need manual attention, and delivers a corrected CSV ready for re-upload.
 

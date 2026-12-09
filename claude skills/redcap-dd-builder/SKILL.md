@@ -15,9 +15,9 @@ description: >
 
 # REDCap Data Dictionary Builder
 
-> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `references/CONNECTOR-RULES.md` (bundled with this skill; the source copy is `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo) and follow it — confirm the connector and PID, flag production, stay read-only unless the user explicitly confirms a write on a non-production connector, and never expose the API token.
+> **REDCap connectors:** before calling any REDCap MCP tool from this skill, read `claude skills/CONNECTOR-RULES.md` in the REDCap_KB_RAG repo (ask the user where their copy is if you don't know) and follow it — confirm the connector and PID, flag production, stay read-only unless a human user explicitly authorizes a write or delete after you warn them of its consequences, and never expose the API token.
 
-**Working from a live project.** To add to an existing project's DD, you can pull it with `export_metadata` instead of asking for a CSV: save the JSON to a file and pass it to `--append` (the shared reader accepts `export_metadata` JSON and the output CSV uses the standard upload headers). Hand the finished CSV to the user to upload on the project's **Data Dictionary** page, which previews the changes before committing. Do not call `import_metadata` yourself unless the user asks for it on a non-production connector — it replaces the entire data dictionary.
+**Working from a live project.** To add to an existing project's DD, you can pull it with `export_metadata` instead of asking for a CSV: save the JSON to a file and pass it to `--append` (the shared reader accepts `export_metadata` JSON and the output CSV uses the standard upload headers). Hand the finished CSV to the user to upload on the project's **Data Dictionary** page, which previews the changes before committing. Do not call `import_metadata` yourself unless the user asks for it, and then only after warning them that it replaces the entire data dictionary and getting their explicit yes (CONNECTOR-RULES section 3).
 
 **Dependency:** `build_dd.py` imports the shared module `dd_common.py`, and validation uses `parse_dd.py`, both from the redcap-data-dictionary skill — that skill must be installed alongside this one.
 
